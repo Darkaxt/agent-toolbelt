@@ -1900,4 +1900,5 @@ class Engine:
                                                                       if not item.get('directory'))),
                 'excluded_count': payload.get('excluded_count', len(items) - len(candidates)),
                 'result_counts': payload.get('result_counts', {}), 'deleted_bytes': payload.get('deleted_bytes', 0),
+                'manifest_sha256': payload.get('manifest_sha256'),
                 'warnings': [], 'errors': [], 'failure_kind': None, **extra}

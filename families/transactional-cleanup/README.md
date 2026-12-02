@@ -1,5 +1,9 @@
 # Transactional Cleanup
 
+Version 0.13.7 reports the reviewed `manifest_sha256` from `status` and
+`inspect`, not only from `review`. Losing that value in a new shell previously left
+no supported way to issue the ticket, because reviewing again is not allowed.
+
 Version 0.13.6 removes regenerated output below a Temp root whole: nested
 self-contained Git repositories (pytest fixtures with commits, finished clones) and
 leaf links/junctions no longer stay behind as protected litter. Repositories that

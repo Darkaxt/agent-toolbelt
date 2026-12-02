@@ -941,6 +941,21 @@ with Engine(Path(sys.argv[1])).locked([Path(sys.argv[2])], operation='review', t
             pass
         self.assertEqual(list((self.root / 'state' / 'claims').iterdir()), [])
 
+    def test_reviewed_manifest_hash_is_recoverable_without_a_second_review(self):
+        out = self.output()
+        review = self.engine.review(self.transaction)
+        self.assertEqual(self.engine.status(self.transaction)['manifest_sha256'],
+                         review['manifest_sha256'])
+        self.assertEqual(self.engine.inspect(self.transaction)['manifest_sha256'],
+                         review['manifest_sha256'])
+        recovered = self.engine.status(self.transaction)['manifest_sha256']
+        self.engine.apply(self.engine.ticket(self.transaction, recovered)['ticket_id'])
+        self.assertFalse(out.exists())
+
+    def test_status_reports_no_manifest_hash_before_review(self):
+        self.output()
+        self.assertIsNone(self.engine.status(self.transaction)['manifest_sha256'])
+
     def test_status_is_lock_free_and_reports_progress(self):
         connection = self.engine.connect()
         try:

@@ -86,7 +86,9 @@ deleting the template does not reclaim those dependencies.
    returned `next_offset` for further pages. Optional `--decision` filters must
    not conceal exclusions or leave required candidates uninspected.
 4. In a separate invocation run `ticket --transaction <id>
-   --manifest-sha256 <reviewed hash>`. No paths can be added after review.
+   --manifest-sha256 <reviewed hash>`. No paths can be added after review. If that
+   hash was lost, read it from `status --transaction <id>` or `inspect`, which both
+   report the reviewed `manifest_sha256`; do not review again to obtain it.
 5. Use `apply --ticket <opaque id> --dry-run` if useful, then
    `apply --ticket <opaque id>`. Read result counts and reclaimed bytes.
 6. Use `status --transaction <id>` for residuals, or bare `status` to observe the
