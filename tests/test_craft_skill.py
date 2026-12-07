@@ -28,6 +28,13 @@ class CraftSkillTests(unittest.TestCase):
         self.assertFalse((FAMILY / "pyproject.toml").exists())
         self.assertIn("name: craft", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
 
+    def test_owner_questions_go_through_the_opener(self):
+        skill = _text("SKILL.md")
+        self.assertIn("never asks the owner directly", skill)
+        self.assertIn("`<job>` is the job folder name", skill)
+        self.assertNotIn("one chat", skill)
+        self.assertIn("Owner decisions go through \"<opener>\"", _text("references/roles.md"))
+
     def test_reference_links_resolve(self):
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         links = set(re.findall(r"\]\((references/[^)]+)\)", text))

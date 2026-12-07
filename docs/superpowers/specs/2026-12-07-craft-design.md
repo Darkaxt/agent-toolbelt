@@ -90,8 +90,10 @@ Reframe thread.
   findings. The orchestrator writes the spec that crosses between them.
 - Integrator effort: `low` for mapped, contained changes; `medium` when a gap spans several subsystems or the first
   `low` attempt failed its check. The orchestrator records the choice.
-- Questions that only the owner can answer go to the owner in chat (the orchestrator's tile), batched; Craft
-  Anything's "inbox" becomes `inbox/` files plus that chat message.
+- Questions that only the owner can answer are batched to the opener (the product thread that opened the job),
+  which asks the owner in its own chat and relays the answers: role threads start muted, so the owner does not
+  talk in the orchestrator's tile. Craft Anything's "inbox" becomes `inbox/` files plus that relayed message.
+  (Revised 2026-12-07 after the first real job, craft-pathweft-unigetui.)
 
 ## Modes
 

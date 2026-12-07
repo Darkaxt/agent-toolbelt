@@ -25,7 +25,14 @@ Each role is its own Reframe thread (read the reframe-threads skill). Briefs are
 | Reverser | `craft-<job>-rev` | openai / `gpt-6.2-sol`, `reasoning_effort` `low`; `gpt-6-sol-daybreak` on refusal |
 | Integrator | `craft-<job>-int` | gemini / `gemini-4-neon`, `low` (or `medium`, see roles) |
 
-- The product's owner thread opens the orchestrator for a job; without one, the manager thread does.
+- The product's owner thread opens the orchestrator for a job; without one, the manager thread does. That thread is
+  the **opener**.
+- `<job>` is the job folder name, a lowercase slug of product and reference (`pathweft-unigetui`): the folder is
+  `E:/Craft/<job>` and the threads are `craft-<job>`, `craft-<job>-rev` and `craft-<job>-int`. The opener picks it
+  and puts it in the orchestrator brief; nobody renames it later.
+- Threads opened by another thread start muted, and the owner talks in the opener's tile. So the orchestrator never
+  asks the owner directly: it sends each batch of questions to the opener with `message_thread`, and the opener asks
+  the owner in its own chat and sends the answers back.
 - Only the orchestrator opens threads. Role threads open no threads, agents or nested CLI sessions.
 - Claude and GPT threads read `~/.claude/skills`; Gemini reads only `~/.agents/skills`. Check that
   `~/.agents/skills/craft` exists before opening the integrator; agy reads skills when a conversation starts.
@@ -34,8 +41,8 @@ Each role is its own Reframe thread (read the reframe-threads skill). Briefs are
 
 1. **Open the job.** Create the job folder from [notebook](references/notebook.md), write `brief.md` with the owner's
    goal, and fill in the legal basis from [legal](references/legal.md). Write the owner's questions (which product,
-   which features, legal clearance, whether the reference may be run) to `inbox/<n>.md` and ask them in one chat
-   message; record the answers there. A job without legal
+   which features, legal clearance, whether the reference may be run) to `inbox/<n>.md` and send them to the opener in one
+   message for the owner (see above); record the answers there. A job without legal
    clearance stays at study.
 2. **Study.** Open the reverser with the study brief. Open-source references are read as source; shipped binaries
    use Deep mode through REA. Routes per target kind are in [modules](references/modules.md). Findings come back as
