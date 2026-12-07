@@ -1,0 +1,96 @@
+import re
+import unittest
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+FAMILY = REPO_ROOT / "families" / "craft"
+SKILL = FAMILY / "codex" / "skills" / "craft"
+REFERENCES = {
+    "references/roles.md",
+    "references/modules.md",
+    "references/checks.md",
+    "references/notebook.md",
+    "references/refusals.md",
+    "references/legal.md",
+}
+
+
+def _text(relative):
+    return " ".join((SKILL / relative).read_text(encoding="utf-8").split())
+
+
+class CraftSkillTests(unittest.TestCase):
+    def test_instruction_only_layout(self):
+        self.assertTrue((SKILL / "SKILL.md").is_file())
+        self.assertTrue((SKILL / "agents" / "openai.yaml").is_file())
+        self.assertFalse((SKILL / "scripts").exists())
+        self.assertFalse((FAMILY / "pyproject.toml").exists())
+        self.assertIn("name: craft", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_reference_links_resolve(self):
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        links = set(re.findall(r"\]\((references/[^)]+)\)", text))
+        self.assertEqual(links, REFERENCES)
+        for relative in links:
+            target = (SKILL / relative).resolve()
+            self.assertTrue(target.is_relative_to(SKILL.resolve()))
+            self.assertTrue(target.is_file(), relative)
+
+    def test_roles_and_models(self):
+        text = _text("references/roles.md")
+        for phrase in (
+            "gpt-6.2-sol",
+            "gemini-4-neon",
+            "opus",
+            "never edits our product",
+            "does not push",
+            "must not open threads or agents",
+        ):
+            self.assertIn(phrase, text)
+
+    def test_refusal_routing(self):
+        text = _text("references/refusals.md")
+        for phrase in (
+            "REFUSED:",
+            "stopped without sending you a report",
+            "approach-recovery-ledger",
+            "daybreak_blue",
+            "final for that item",
+        ):
+            self.assertIn(phrase, text)
+        self.assertIn("never use `gpt-daybreak-blue-latest`", text.lower())
+
+    def test_clean_room_and_legal(self):
+        text = _text("references/legal.md").lower()
+        for phrase in ("on by default", "interface facts", "stays at study", "not legal advice"):
+            self.assertIn(phrase, text)
+
+    def test_runtime_only_in_gates(self):
+        text = _text("references/modules.md")
+        self.assertIn("Windows Sandbox", text)
+        self.assertIn("emulator", text)
+        self.assertIn("only when the job brief allows", text)
+
+    def test_gemini_skill_install_before_open(self):
+        text = _text("SKILL.md")
+        self.assertIn("~/.agents/skills/craft", text)
+        self.assertIn("before opening", text)
+
+    def test_all_check_kinds_mapped(self):
+        text = _text("references/checks.md")
+        for kind in (
+            "website", "app", "game", "mechanics", "screenshot", "a11y_floor",
+            "carry_over", "plugin_check", "self_test", "runs", "own", "website_language",
+        ):
+            self.assertIn(f"`{kind}`", text)
+
+    def test_craft_listed_in_docs(self):
+        for relative in ("README.md", "docs/codex-install.md", "docs/claude-install.md", "docs/skills-sh.md"):
+            with self.subTest(document=relative):
+                text = (REPO_ROOT / relative).read_text(encoding="utf-8")
+                self.assertTrue("families/craft" in text or "`craft`" in text)
+
+
+if __name__ == "__main__":
+    unittest.main()

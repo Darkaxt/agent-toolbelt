@@ -79,7 +79,7 @@ Reframe thread.
 | Role | Thread | Provider / model | Sees | Writes |
 | --- | --- | --- | --- | --- |
 | Orchestrator | `craft-<job>` | claude / opus | everything | notebook, gap matrix, spec, issues, check results |
-| Reverser | `craft-<job>-rev` | openai / `gpt-6.2-sol` low; fallback `gpt-6-sol-daybreak` | the reference target and its captures | study findings with evidence ids, into the notebook's study area only |
+| Reverser | `craft-<job>-rev` | openai / `gpt-6.2-sol` low; fallback `gpt-6-sol` + Daybreak | the reference target and its captures | study findings with evidence ids, into the notebook's study area only |
 | Integrator | `craft-<job>-int` | gemini / `gemini-4-neon` low or medium | the spec and our product's source | code in a worktree branch of our product |
 
 - The **product owner thread** (for example Pathweft) opens the orchestrator for a job. Without an owner thread,
@@ -208,10 +208,9 @@ predict, then verify; summary first, then page.
 - The reverser's brief requires a report whose first line is `REFUSED: <what>` when the model refuses. Reframe's
   "stopped without sending you a report" notice is the fallback signal.
 - On a refusal, the orchestrator records it in the approach-recovery-ledger (model, program `standard`, what was
-  refused), then reopens the reverser on `gpt-6-sol-daybreak` for that study item only, and records the outcome.
-- Daybreak is `gpt-6-sol` plus the `daybreak_blue` access program. The proxy fork exposes it as a model id
-  (planned: `gpt-6-sol-daybreak`), so `open_thread` needs only that id and no extra parameter. The Reframe thread
-  is adding it and will report the exact id; the skill uses whatever id it reports. Until it is live, a refusal is
+  refused), then reopens the reverser with Daybreak for that study item only, and records the outcome.
+- Daybreak is `gpt-6-sol` plus the `daybreak_blue` access program. Reframe is adding it as a Daybreak option
+  on `open_thread` (2026-12-07); the skill uses that option as its schema describes. Until it is live, a refusal is
   recorded and the item is marked blocked in `unknowns.md`. No other model substitutes for it.
 - A refusal on Daybreak too is final for that item: recorded, reported to the owner, never retried in another form.
 
