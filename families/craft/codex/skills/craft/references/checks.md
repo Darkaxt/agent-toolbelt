@@ -21,5 +21,6 @@ against the study's evidence.
 ## Filing mismatches
 
 Each mismatch becomes an issue in the product's tracker (or `checks/<n>.md` if it has none): what we do, what we
-should do, the gap-matrix row and an evidence id. In a public repository the issue carries no reference captures,
-decompiled code or reverser findings; those stay in the job folder.
+should do, the gap-matrix row, and the reference evidence next to our observation (screenshot pair, captured
+output, evidence id). In a public repository the issue carries only our observation, the expected behaviour and
+the evidence id: no reference captures, decompiled code or reverser findings; those stay in the job folder.

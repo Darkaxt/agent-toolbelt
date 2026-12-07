@@ -46,6 +46,7 @@ class CraftSkillTests(unittest.TestCase):
             "never edits our product",
             "does not push",
             "must not open threads or agents",
+            "Read only that spec folder",
         ):
             self.assertIn(phrase, text)
 
@@ -83,13 +84,15 @@ class CraftSkillTests(unittest.TestCase):
             "website", "app", "game", "mechanics", "screenshot", "a11y_floor",
             "carry_over", "plugin_check", "self_test", "runs", "own", "website_language",
         ):
-            self.assertIn(f"`{kind}`", text)
+            row = re.search(rf"\| `{kind}` \| ([^|]+) \|", text)
+            self.assertIsNotNone(row, kind)
+            self.assertGreater(len(row.group(1).strip()), 10, kind)
 
     def test_craft_listed_in_docs(self):
         for relative in ("README.md", "docs/codex-install.md", "docs/claude-install.md", "docs/skills-sh.md"):
             with self.subTest(document=relative):
                 text = (REPO_ROOT / relative).read_text(encoding="utf-8")
-                self.assertTrue("families/craft" in text or "`craft`" in text)
+                self.assertIn("families/craft" if relative != "docs/skills-sh.md" else "`craft`", text)
 
 
 if __name__ == "__main__":

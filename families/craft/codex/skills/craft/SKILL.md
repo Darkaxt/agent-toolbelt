@@ -33,14 +33,15 @@ Each role is its own Reframe thread (read the reframe-threads skill). Briefs are
 ## Job flow
 
 1. **Open the job.** Create the job folder from [notebook](references/notebook.md), write `brief.md` with the owner's
-   goal, and fill in the legal basis from [legal](references/legal.md). Batch the owner's questions (which product,
-   which features, legal clearance, whether the reference may be run) into one chat message. A job without legal
+   goal, and fill in the legal basis from [legal](references/legal.md). Write the owner's questions (which product,
+   which features, legal clearance, whether the reference may be run) to `inbox/<n>.md` and ask them in one chat
+   message; record the answers there. A job without legal
    clearance stays at study.
 2. **Study.** Open the reverser with the study brief. Open-source references are read as source; shipped binaries
    use Deep mode through REA. Routes per target kind are in [modules](references/modules.md). Findings come back as
    notebook entries with evidence ids.
 3. **Gap matrix.** Read our product, then fill `gap-matrix.md`: one row per reference feature with our status. Ask
-   the owner for priority and scope in one message per study round.
+   the owner for priority and scope in one message per study round, through `inbox/` as in step 1.
 4. **Spec.** Write `spec/` for the chosen rows. With the clean room on, apply the leakage gate in
    [legal](references/legal.md) before handing it over.
 5. **Build.** Open the integrator with the spec and our product's paths. It works in a worktree, builds and tests
