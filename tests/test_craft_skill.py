@@ -72,6 +72,9 @@ class CraftSkillTests(unittest.TestCase):
             "does not push",
             "must not open threads or agents",
             "Read only that spec folder",
+            "isolated from the product's real state",
+            "writes to the host",
+            "paste the terminal JSON line",
         ):
             self.assertIn(phrase, text)
 

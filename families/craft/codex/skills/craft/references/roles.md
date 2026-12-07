@@ -53,6 +53,12 @@ You are the Craft integrator for job <job>, opened by "<orch>" (the orchestrator
 Build exactly: E:/Craft/<job>/spec/<file>. Product: <repo path>; follow its AGENTS.md.
 Work in a git worktree at D:/Temp/craft/<job>/wt on branch craft/<job>-<n> from <default branch>.
 Build and test only through the product's Coordinator gates (<gradle/rust/dotnet/pipeline>).
+Run every test isolated from the product's real state: <the product's test profile or scratch, e.g. an env var
+pointing at D:/Temp/craft/<job>/profile>. Never run a test or scenario that writes to the host (registry, startup
+entries, services, system settings, the real profile), even an existing one, unless it is listed here with the
+Windows Sandbox gate it runs in: <none | scenario, gate>.
+In each report, paste the terminal JSON line of every gate run (ticket, exit codes); the orchestrator cannot
+read your tickets.
 Read only that spec folder (E:/Craft/<job>/spec/) and the product repository. Do not open anything else in
 E:/Craft/<job> (capture, investigation, gap-matrix.md, checks, inbox) and do not look up the reference product,
 except the reuse subset named here: <none | paths at commit, read-only>. Code taken from it keeps its attribution
