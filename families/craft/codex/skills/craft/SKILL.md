@@ -73,9 +73,10 @@ current so a compaction or a new thread can resume; role threads never write it.
 - **Bounded items.** Split a study into items one reverser can finish: one area or subsystem, a few checklist
   questions. A large reference (thousands of files) gets several reversers in parallel, split by area, each with
   its own evidence-id prefix (`R2A-`, `R2B-` ...) so their findings never collide.
-- **Effort.** The owner's default is `low`. If a reverser on a bounded item returns partial output twice, or ends a
-  turn with nothing written, end it and reopen that item at `medium`; note it in `journal.md` and in the stage
-  report to the opener.
+- **Effort.** Start every item at `low`: it saves quota and is often enough (it delivered on the Skyrim reversing
+  work). Raise effort per item, never globally: if a reverser on a bounded item returns partial output twice, or ends
+  a turn with nothing written, end it and reopen that item one level up (`low` -> `medium` -> `high`). Record each
+  raise and its reason in `journal.md` and the stage report, and start the next item at `low` again.
 - **Several turns.** GPT reversers stop at a per-turn budget and checkpoint. Expect it: answer each checkpoint with a
   short continue message that restates the remaining items in priority order, and ask for a report only when the
   item is done or the thread nears its context limit.
