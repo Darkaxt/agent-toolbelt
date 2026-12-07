@@ -22,7 +22,7 @@ Each role is its own Reframe thread (read the reframe-threads skill). Briefs are
 | Role | Thread name | provider / model |
 | --- | --- | --- |
 | Orchestrator | `craft-<job>` | claude / `opus` |
-| Reverser | `craft-<job>-rev` | openai / `gpt-6.2-sol`, `reasoning_effort` `low`; Daybreak on refusal |
+| Reverser | `craft-<job>-rev` | openai / `gpt-6.2-sol`, `reasoning_effort` `low`; `gpt-6-sol-daybreak` on refusal |
 | Integrator | `craft-<job>-int` | gemini / `gemini-4-neon`, `low` (or `medium`, see roles) |
 
 - The product's owner thread opens the orchestrator for a job; without one, the manager thread does.

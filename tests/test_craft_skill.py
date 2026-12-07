@@ -57,6 +57,7 @@ class CraftSkillTests(unittest.TestCase):
             "stopped without sending you a report",
             "approach-recovery-ledger",
             "daybreak_blue",
+            "gpt-6-sol-daybreak",
             "final for that item",
         ):
             self.assertIn(phrase, text)
