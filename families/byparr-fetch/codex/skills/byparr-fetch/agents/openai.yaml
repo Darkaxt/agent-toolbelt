@@ -1,0 +1,6 @@
+interface:
+  display_name: "Byparr fetch"
+  short_description: "Read public pages that answer plain fetches with 403 or a challenge."
+  default_prompt: "Use $byparr-fetch to read a public page that blocked WebFetch or curl with 403, 503 or a Cloudflare challenge, through the owner's Byparr service, before falling back to the browser."
+policy:
+  allow_implicit_invocation: true
