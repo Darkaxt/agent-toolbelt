@@ -270,7 +270,7 @@ Gemini skill loading).
 
 - 2026-12-07, after the study stage of the first real job (pathweft-unigetui): role threads take the
   orchestrator's actual name as prefix (extra reversers `-rev2`...); studies are split into bounded items, parallel
-  reversers get disjoint evidence-id prefixes; reverser effort stays `low` by default and an item that fails twice at
-  low is reopened at `medium`; the orchestrator re-prompts reversers at each per-turn checkpoint; reverser files are
+  reversers get disjoint evidence-id prefixes; reverser effort starts `low` per item (quota) and an item that fails twice
+  is reopened one level up (low, medium, high); the orchestrator re-prompts reversers at each per-turn checkpoint; reverser files are
   append-only and `handoff.md`/`plan.md` are the orchestrator's; the reference clone is orchestrator-owned until study
   and checks end; `investigation/ours.md` holds the reading of our product.

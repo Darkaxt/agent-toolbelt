@@ -40,7 +40,7 @@ class CraftSkillTests(unittest.TestCase):
         roles = _text("references/roles.md")
         self.assertIn("orchestrator's **actual** thread name as prefix", skill)
         self.assertIn("## Driving the reverser", skill)
-        self.assertIn("reopen that item at `medium`", skill)
+        self.assertIn("reopen that item one level up", skill)
         self.assertIn("role threads never write it", skill)
         self.assertIn("append-only", roles)
         self.assertIn("never delete or clean it", roles)
