@@ -271,7 +271,7 @@ Gemini skill loading).
 - 2026-12-07, after the study stage of the first real job (pathweft-unigetui): role threads take the
   orchestrator's actual name as prefix (extra reversers `-rev2`...); studies are split into bounded items, parallel
   reversers get disjoint evidence-id prefixes; reverser items climb one ladder (Sol low, Sol medium, Neon low, Neon medium, then redesign the
-  approach), any refusal goes to Daybreak low and then redesign, never `high`; the orchestrator re-prompts reversers at each per-turn checkpoint; reverser files are
+  approach), any refusal goes to Daybreak at the refusing rung's effort and then redesign, never `high`; the orchestrator re-prompts reversers at each per-turn checkpoint; reverser files are
   append-only and `handoff.md`/`plan.md` are the orchestrator's; the reference clone is orchestrator-owned until study
   and checks end; `investigation/ours.md` holds the reading of our product.
 - 2026-12-07, after the spec stage: a partial clean room (reuse of a named subset at a pinned commit, with

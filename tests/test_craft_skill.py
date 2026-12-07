@@ -42,7 +42,7 @@ class CraftSkillTests(unittest.TestCase):
         self.assertIn("## Driving the reverser", skill)
         for phrase in (
             "`gpt-6.2-sol` `low` -> `gpt-6.2-sol` `medium` -> `gemini-4-neon` `low` -> `gemini-4-neon` `medium` -> redesign the approach",
-            "`gpt-6-sol-daybreak` at `low`",
+            "`gpt-6-sol-daybreak`, at the effort of the rung that refused",
             "Never `high`",
             "labelled candidate",
         ):

@@ -81,8 +81,9 @@ current so a compaction or a new thread can resume; role threads never write it.
   - *Did not deliver* (partial output twice, or a turn that ends with nothing written): end the thread and reopen the
     item on the next rung, `gpt-6.2-sol` `low` -> `gpt-6.2-sol` `medium` -> `gemini-4-neon` `low` -> `gemini-4-neon`
     `medium` -> redesign the approach.
-  - *Refused* (`REFUSED:`) on any of those four rungs: reopen the item on Daybreak, `gpt-6-sol-daybreak` at `low`, as
-    in [refusals](references/refusals.md). If Daybreak refuses or does not deliver, redesign the approach.
+  - *Refused* (`REFUSED:`) on any of those four rungs: reopen the item on Daybreak, `gpt-6-sol-daybreak`, at the effort
+    of the rung that refused (`low` or `medium`), as in [refusals](references/refusals.md). A refusal is about what
+    the item asks, not how hard it is, so an item that already needed `medium` keeps it. If Daybreak refuses or does not deliver, redesign the approach.
 - **Never `high`.** On the Skyrim work it added noise, and low and medium gave about the same output.
 - **Redesign the approach** means stop escalating and change the item: split it smaller, rescope it to the behaviour
   we need, or change the route (source reading or REA). Record why in the approach-recovery ledger and tell the
