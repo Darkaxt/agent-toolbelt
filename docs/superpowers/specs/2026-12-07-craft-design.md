@@ -102,7 +102,13 @@ Reframe thread.
   explicitly lets us reuse its code in our product, e.g. MIT/Apache code into an MIT product with attribution): the spec contains behaviour only, never code, identifiers or structure copied from the
   reference. Before handing it over, the orchestrator checks the spec twice: a read-through, and a mechanical
   search of the spec for the reference's identifiers (symbol, class, string and file names the reverser recorded
-  in `findings.md`). Any hit blocks the handover until rewritten. The owner can set or clear the flag per job in
+  in `findings.md`). Any hit blocks the handover until rewritten, except
+  identifiers the orchestrator marks as interface facts: names and formats our product must match to interoperate
+  (file formats, protocol messages, registry keys, command-line flags, public API names). Those are allowed in the
+  spec and listed in it as such.
+- Clean room does not limit REA. REA is the reverser's study tool in Deep mode, with or without the clean room;
+  the clean room only governs what crosses from study to build (the spec), which is the classic split between the
+  team that reverses and the team that implements. The owner can set or clear the flag per job in
   `craft.json`.
 - **Legal basis** (every job, in `brief.md`): the licence only governs copying the reference's code. The job also
   records the other limits that apply regardless of licence or clean room: EULA terms on reverse engineering and
