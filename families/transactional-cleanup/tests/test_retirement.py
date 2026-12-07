@@ -195,6 +195,27 @@ class ProcessConsumerTests(unittest.TestCase):
         ]
         self.assertEqual([row['pid'] for row in consumers(rows, Path('D:/Temp/clone'), 4)], [5, 6])
 
+    def test_msys_parent_bridges_a_broken_windows_chain(self):
+        from agent_toolbelt_transactional_cleanup.retirement import consumers, parse_msys_ps
+        outer = 'bash -c "W=D:/Temp/clone; helper register --path $W"'
+        rows = [
+            {'ProcessId': 10, 'ParentProcessId': 1, 'CreationDate': 't', 'CommandLine': outer},
+            {'ProcessId': 20, 'ParentProcessId': 99, 'CreationDate': 't',  # 99: exited MSYS stub
+             'CommandLine': 'bash script.sh D:/Temp/clone'},
+            {'ProcessId': 30, 'ParentProcessId': 20, 'CreationDate': 't',
+             'CommandLine': 'python helper register --path D:/Temp/clone'},
+            {'ProcessId': 40, 'ParentProcessId': 1, 'CreationDate': 't', 'CommandLine': 'code D:/Temp/clone'},
+        ]
+        ps = ('      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND\n'
+              '      500       1     500         10  ?         197609 18:00:00 /usr/bin/bash\n'
+              '      501     500     500         20  ?         197609 18:00:01 /usr/bin/bash\n'
+              '      502     501     500         30  ?         197609 18:00:02 /c/python\n')
+        links = parse_msys_ps(ps)
+        self.assertEqual(links, {20: 10, 30: 20})
+        root = Path('D:/Temp/clone')
+        self.assertEqual([row['pid'] for row in consumers(rows, root, 30)], [10, 40])
+        self.assertEqual([row['pid'] for row in consumers(rows, root, 30, lambda: links)], [40])
+
 
 if __name__ == '__main__':
     unittest.main()
