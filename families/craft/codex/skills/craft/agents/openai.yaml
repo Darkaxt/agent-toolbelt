@@ -1,0 +1,6 @@
+interface:
+  display_name: "Craft"
+  short_description: "Study a reference, build it into our product, check against it."
+  default_prompt: "Use $craft to run a study, gap matrix, spec, build and check job with Claude orchestrator, GPT reverser and Gemini integrator Reframe threads, using REA for shipped references, the clean room by default and evidenced issues for every mismatch."
+policy:
+  allow_implicit_invocation: true

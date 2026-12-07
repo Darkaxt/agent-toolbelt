@@ -20,6 +20,10 @@ EXPECTED_FAMILIES = {
         "runtime": False,
         "has_claude": False,
     },
+    "craft": {
+        "runtime": False,
+        "has_claude": False,
+    },
     "d-temp-maintenance": {
         "runtime": False,
         "has_claude": False,
