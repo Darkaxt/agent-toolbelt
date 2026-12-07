@@ -8,8 +8,9 @@ refusal.
 
 1. Record it with the approach-recovery-ledger skill: the item, the model and effort, program `standard`, what was
    refused, and what was completed. Keep the completed findings.
-2. Reopen the item on Daybreak at `low`: `open_thread` with provider `openai`, model `gpt-6-sol-daybreak`
-   (`gpt-6-sol` plus the `daybreak_blue` access program, added by the proxy), `reasoning_effort` `low`. There is no
+2. Reopen the item on Daybreak at the effort of the rung that refused: `open_thread` with provider `openai`, model
+   `gpt-6-sol-daybreak` (`gpt-6-sol` plus the `daybreak_blue` access program, added by the proxy),
+   `reasoning_effort` `low` after a `low` rung, `medium` after a `medium` rung, never `high`. There is no
    Daybreak variant of `gpt-6.2-sol`. Same brief, scoped to the refused item. Record the outcome in the ledger
    (program `daybreak_blue`), linked to the first entry.
 3. If `open_thread` refuses the Daybreak id as unknown, or Daybreak refuses or does not deliver, redesign the
