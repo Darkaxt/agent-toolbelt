@@ -53,14 +53,22 @@ Do not use this skill when:
 Analyze the evidence directly in the current task. Antigravity is optional for an
 explicitly authorized independent review, not a prerequisite for video understanding.
 
+For a transcript, run `prepare-analysis` first; it is the primary route. The default
+`--subtitle-langs auto` reads the video's caption list and fetches only the one track
+with the original words: human captions in the video's language, else YouTube's
+`<lang>-orig` speech recognition, never a machine translation or a dubbed audio
+track's captions. `transcript_coverage.selected_track` names it. The helper passes
+node or bun to yt-dlp as its YouTube JavaScript runtime when deno is absent. Pass a
+yt-dlp selector only when the user wants a specific language.
+
 Read `metadata.transcript_coverage`, warnings and the actual transcript. `ok=true`
 and `analysis_ready=true` do not establish completeness. Coverage is `missing`,
 `partial` (text survived a failed acquisition), or `unverified`. Inspect the selected
 subtitle, character count, first/last cue times and video duration. Silence, music
 or sparse captions can explain time gaps; timestamps alone cannot prove completeness.
 
-If caption extraction fails or coverage is inadequate for the question, use the
-available browser tool to read the public video's transcript panel. Verify the
+Use the browser only when coverage is `missing` or `partial`, or the question needs
+what captions cannot carry. Then use the available browser tool to read the public video's transcript panel. Verify the
 video URL/title and selected language, capture all segments (scroll/load as needed),
 deduplicate overlapping captures by timestamp and text, and check first/last
 timestamps and unexplained gaps against duration. A visible viewport or one DOM

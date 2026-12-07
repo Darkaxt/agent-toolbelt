@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 
-DEFAULT_AGENT_TOOLBELT_HOME = Path(r"D:\Downloads\Public\agent-toolbelt")
+DEFAULT_AGENT_TOOLBELT_HOME = Path(r"D:\Tools\agent-toolbelt-main")
 
 
 def bootstrap_agent_toolbelt() -> None:

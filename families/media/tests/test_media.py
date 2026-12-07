@@ -98,6 +98,105 @@ class MediaTests(unittest.TestCase):
         self.assertTrue(any("--skip-download" in command for command in calls))
         self.assertFalse(any("-f" in command for command in calls))
 
+    def test_select_subtitle_track_prefers_original_words(self):
+        select = media.select_subtitle_track
+        # Human captions in the video's language win over everything.
+        self.assertEqual(
+            select({"language": "en", "subtitles": {"en": [{}], "de-DE": [{}]},
+                    "automatic_captions": {"en-orig": [{}], "en": [{}], "de": [{}]}}),
+            {"kind": "manual", "key": "en"},
+        )
+        # Original-language recognition beats translated human captions.
+        self.assertEqual(
+            select({"language": "es", "subtitles": {"en": [{}]},
+                    "automatic_captions": {"es-orig": [{}], "es": [{}], "en": [{}]}}),
+            {"kind": "auto", "key": "es-orig"},
+        )
+        # Unknown language: the -orig track still identifies the spoken words.
+        self.assertEqual(
+            select({"automatic_captions": {"fr": [{}], "fr-orig": [{}], "en": [{}]}}),
+            {"kind": "auto", "key": "fr-orig"},
+        )
+        self.assertEqual(
+            select({"language": None, "subtitles": {"de": [{}], "en": [{}]}, "automatic_captions": {"en": [{}]}}),
+            {"kind": "manual", "key": "en"},
+        )
+        # A dubbed audio track's own -orig recognition must not win over the video's language.
+        self.assertEqual(
+            select({"language": "es-US", "subtitles": {},
+                    "automatic_captions": {"pt-BR-orig": [{}], "es-orig": [{}], "es": [{}], "pt-BR": [{}]}}),
+            {"kind": "auto", "key": "es-orig"},
+        )
+        self.assertEqual(select({"subtitles": {"live_chat": [{}]}, "automatic_captions": {}}), None)
+
+    def test_prepare_analysis_auto_requests_only_the_selected_track(self):
+        calls = []
+        payload = {
+            "id": "abc123", "title": "Demo", "duration": 10, "extractor": "youtube",
+            "webpage_url": "https://www.youtube.com/watch?v=abc123", "language": "en",
+            "subtitles": {"de-DE": [{}]},
+            "automatic_captions": {"en-orig": [{}], "en": [{}], "ja": [{}]},
+        }
+
+        def fake_run_process(command, **kwargs):
+            calls.append(command)
+            if "--dump-single-json" in command:
+                return media.subprocess.CompletedProcess(command, 0, stdout=json.dumps(payload), stderr="")
+            target_dir = Path(command[command.index("--paths") + 1])
+            (target_dir / "Demo [abc123].en-orig.vtt").write_text(
+                "WEBVTT\n\n00:00:00.000 --> 00:00:09.000\nHello there\n", encoding="utf-8"
+            )
+            return media.subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+        with patch.object(media, "run_process", fake_run_process), patch.object(
+            media, "resolve_binary", lambda name, explicit_path=None: f"C:/Tools/{name}.exe"
+        ), tempfile.TemporaryDirectory() as temp_dir:
+            result = media.invoke_prepare_analysis(
+                url="https://www.youtube.com/watch?v=abc123", output_dir=temp_dir,
+                subtitle_langs="auto", include_visuals=False, include_audio=False,
+                max_height=480, frame_interval_sec=30, max_frames=12,
+            )
+
+        subtitle_command = next(command for command in calls if "--skip-download" in command)
+        self.assertIn("--write-auto-subs", subtitle_command)
+        self.assertNotIn("--write-subs", subtitle_command)
+        self.assertEqual(subtitle_command[subtitle_command.index("--sub-langs") + 1], r"en\-orig")
+        coverage = result["metadata"]["transcript_coverage"]
+        self.assertEqual(coverage["status"], "unverified")
+        self.assertEqual(coverage["selected_track"], {"kind": "auto", "key": "en-orig"})
+
+    def test_prepare_analysis_auto_without_captions_skips_the_request(self):
+        calls = []
+
+        def fake_run_process(command, **kwargs):
+            calls.append(command)
+            return media.subprocess.CompletedProcess(
+                command, 0, stdout=json.dumps({"id": "abc123", "title": "Demo", "duration": 10}), stderr=""
+            )
+
+        with patch.object(media, "run_process", fake_run_process), patch.object(
+            media, "resolve_binary", lambda name, explicit_path=None: f"C:/Tools/{name}.exe"
+        ), tempfile.TemporaryDirectory() as temp_dir:
+            result = media.invoke_prepare_analysis(
+                url="https://www.youtube.com/watch?v=abc123", output_dir=temp_dir,
+                subtitle_langs="auto", include_visuals=False, include_audio=False,
+                max_height=480, frame_interval_sec=30, max_frames=12,
+            )
+
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(result["metadata"]["transcript_coverage"]["status"], "missing")
+        self.assertIn("The video lists no caption tracks.", result["metadata"]["warnings"])
+
+    def test_js_runtime_args_fall_back_to_node_or_bun(self):
+        found = {"node": "C:/node/node.exe"}
+        with patch.object(media.shutil, "which", lambda name: found.get(name)):
+            self.assertEqual(media.ytdlp_js_runtime_args(), ["--js-runtimes", "node:C:/node/node.exe"])
+        found = {"deno": "C:/deno.exe", "node": "C:/node/node.exe"}
+        with patch.object(media.shutil, "which", lambda name: found.get(name)):
+            self.assertEqual(media.ytdlp_js_runtime_args(), [])
+        with patch.object(media.shutil, "which", lambda name: None):
+            self.assertEqual(media.ytdlp_js_runtime_args(), [])
+
     def test_transcript_coverage_missing_and_failed_acquisition(self):
         missing = media.transcript_coverage("", "", duration=95, acquisition_exit_code=0)
         self.assertEqual(missing["status"], "missing")

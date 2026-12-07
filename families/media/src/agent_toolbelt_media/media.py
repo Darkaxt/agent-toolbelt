@@ -8,6 +8,7 @@ import html
 import ipaddress
 import json
 import re
+import shutil
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -50,6 +51,67 @@ AUDIO_CODEC_SETTINGS = {
 
 VIDEO_EXTENSIONS = {".avi", ".m4v", ".mkv", ".mov", ".mp4", ".webm"}
 SUBTITLE_EXTENSIONS = {".srt", ".vtt"}
+AUTO_SUBTITLE_LANGS = "auto"
+JS_RUNTIME_PREFERENCE = ("deno", "node", "bun")
+
+
+def ytdlp_js_runtime_args() -> list[str]:
+    """YouTube extraction needs a JS runtime; yt-dlp only enables deno by default."""
+    if shutil.which("deno"):
+        return []
+    for runtime in JS_RUNTIME_PREFERENCE[1:]:
+        path = shutil.which(runtime)
+        if path:
+            return ["--js-runtimes", f"{runtime}:{path}"]
+    return []
+
+
+def select_subtitle_track(payload: dict[str, Any]) -> dict[str, str] | None:
+    """Pick the one caption track that carries the original spoken words.
+
+    Order: human captions in the video's language, YouTube's original-language
+    speech recognition (`<lang>-orig`) for that language, recognition in that
+    language, English or other human captions, any `-orig` track, English
+    recognition. Machine
+    translations are never chosen ahead of an original track.
+    """
+    manual = {k: v for k, v in (payload.get("subtitles") or {}).items() if k != "live_chat" and v}
+    auto = {k: v for k, v in (payload.get("automatic_captions") or {}).items() if v}
+    language = payload.get("language") if isinstance(payload.get("language"), str) else None
+    base = language.split("-")[0] if language else None
+
+    def manual_with_base(prefix: str | None) -> str | None:
+        if not prefix:
+            return None
+        return next((k for k in manual if k == prefix or k.split("-")[0] == prefix), None)
+
+    if language and language in manual:
+        return {"kind": "manual", "key": language}
+    key = manual_with_base(base)
+    if key:
+        return {"kind": "manual", "key": key}
+    # A dubbed audio track carries its own `<lang>-orig` recognition, so match
+    # the video's own language before accepting any other `-orig` track.
+    origs = [k for k in auto if k.endswith("-orig")]
+    if language:
+        key = next((k for k in origs if k == f"{language}-orig"), None) or next(
+            (k for k in origs if k.split("-")[0] == base), None
+        )
+        if key:
+            return {"kind": "auto", "key": key}
+        key = language if language in auto else next((k for k in auto if k == base), None)
+        if key:
+            return {"kind": "auto", "key": key}
+    elif origs:
+        return {"kind": "auto", "key": origs[0]}
+    key = manual_with_base("en") or next(iter(manual), None)
+    if key:
+        return {"kind": "manual", "key": key}
+    if origs:
+        return {"kind": "auto", "key": origs[0]}
+    if "en" in auto:
+        return {"kind": "auto", "key": "en"}
+    return None
 
 
 def make_result(
@@ -467,6 +529,7 @@ def invoke_download(
 
     metadata_command = [
         ytdlp,
+        *ytdlp_js_runtime_args(),
         "--dump-single-json",
         "--no-warnings",
         *playlist_flags,
@@ -497,6 +560,7 @@ def invoke_download(
 
     download_command = [
         ytdlp,
+        *ytdlp_js_runtime_args(),
         "--no-playlist",
         "--no-progress",
         "--newline",
@@ -574,6 +638,7 @@ def invoke_metadata(
 
     command = [
         ytdlp,
+        *ytdlp_js_runtime_args(),
         "--dump-single-json",
         "--no-warnings",
         *playlist_flags,
@@ -622,6 +687,7 @@ def invoke_formats(
 
     command = [
         ytdlp,
+        *ytdlp_js_runtime_args(),
         "--dump-single-json",
         "--no-warnings",
         "--no-playlist",
@@ -706,6 +772,7 @@ def invoke_prepare_analysis(
 
     metadata_command = [
         ytdlp,
+        *ytdlp_js_runtime_args(),
         "--dump-single-json",
         "--no-warnings",
         "--no-playlist",
@@ -747,15 +814,27 @@ def invoke_prepare_analysis(
     }
     stage_results: dict[str, Any] = {}
 
+    selected_track: dict[str, str] | None = None
+    if subtitle_langs == AUTO_SUBTITLE_LANGS:
+        selected_track = select_subtitle_track(source_payload)
+        if selected_track is None:
+            subtitle_selection: list[str] | None = None
+        else:
+            subtitle_selection = [
+                "--write-subs" if selected_track["kind"] == "manual" else "--write-auto-subs",
+                "--sub-langs",
+                re.escape(selected_track["key"]),
+            ]
+    else:
+        subtitle_selection = ["--write-subs", "--write-auto-subs", "--sub-langs", subtitle_langs]
+
     subtitle_command = [
         ytdlp,
+        *ytdlp_js_runtime_args(),
         "--no-playlist",
         "--no-progress",
         "--skip-download",
-        "--write-subs",
-        "--write-auto-subs",
-        "--sub-langs",
-        subtitle_langs,
+        *(subtitle_selection or []),
         "--sub-format",
         "vtt",
         "--paths",
@@ -764,12 +843,17 @@ def invoke_prepare_analysis(
         DEFAULT_OUTPUT_TEMPLATE,
         validated_url,
     ]
-    subtitle_run = run_process(subtitle_command, timeout_sec=None, cwd=str(analysis_dir))
+    if subtitle_selection is None:
+        subtitle_run = subprocess.CompletedProcess(subtitle_command, 0, stdout="", stderr="")
+    else:
+        subtitle_run = run_process(subtitle_command, timeout_sec=None, cwd=str(analysis_dir))
     subtitle_paths = paths_with_extensions(analysis_dir, SUBTITLE_EXTENSIONS)
     evidence["subtitles"] = [str(path) for path in subtitle_paths]
     stage_results["subtitles"] = {
         "exit_code": subtitle_run.returncode,
         "artifact_count": len(subtitle_paths),
+        "selected_track": selected_track,
+        "skipped": subtitle_selection is None,
     }
     if subtitle_run.returncode != 0:
         warnings.append(
@@ -780,7 +864,11 @@ def invoke_prepare_analysis(
     transcript_text = ""
     preferred_vtt = None
     if not subtitle_paths:
-        warnings.append("No subtitles were available for the requested language selector.")
+        warnings.append(
+            "The video lists no caption tracks."
+            if subtitle_selection is None
+            else "No subtitles were available for the requested language selector."
+        )
     else:
         preferred_vtt = next((path for path in subtitle_paths if path.suffix.lower() == ".vtt"), None)
         if preferred_vtt is not None:
@@ -798,6 +886,7 @@ def invoke_prepare_analysis(
         acquisition_exit_code=subtitle_run.returncode,
     )
     coverage["selected_subtitle"] = str(preferred_vtt.resolve()) if preferred_vtt else None
+    coverage["selected_track"] = selected_track
     warnings.append(
         f"Transcript coverage: {coverage['status']}. Analysis-ready does not mean whole-video coverage."
     )
@@ -810,6 +899,7 @@ def invoke_prepare_analysis(
         )
         visual_command = [
             ytdlp,
+            *ytdlp_js_runtime_args(),
             "--no-playlist",
             "--no-progress",
             "--newline",
@@ -924,6 +1014,7 @@ def invoke_prepare_analysis(
         else:
             audio_command = [
                 ytdlp,
+                *ytdlp_js_runtime_args(),
                 "--no-playlist",
                 "--no-progress",
                 "--newline",
@@ -1386,7 +1477,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     prepare_analysis_parser.add_argument("--url", required=True)
     prepare_analysis_parser.add_argument("--output-dir")
-    prepare_analysis_parser.add_argument("--subtitle-langs", default="en.*,en")
+    prepare_analysis_parser.add_argument(
+        "--subtitle-langs",
+        default=AUTO_SUBTITLE_LANGS,
+        help="'auto' (default) fetches only the video's original caption track; otherwise a yt-dlp --sub-langs selector.",
+    )
     prepare_analysis_parser.add_argument("--include-visuals", action="store_true")
     prepare_analysis_parser.add_argument("--include-audio", action="store_true")
     prepare_analysis_parser.add_argument("--max-height", type=int, default=480)
