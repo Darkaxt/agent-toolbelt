@@ -10,7 +10,8 @@ E:/Craft/<job>/
     hypotheses.md       each with the prediction that would confirm it
     findings.md         each with an evidence id; labelled observed, derived or inferred
     unknowns.md         open questions, each with its blocker
-    handoff.md          current state for the next thread or after a compaction
+    ours.md             the orchestrator's reading of our product (feeds the gap matrix)
+    handoff.md          current state for the next thread or after a compaction (orchestrator only)
     journal.md          dated log
   gap-matrix.md
   spec/                 what the integrator receives

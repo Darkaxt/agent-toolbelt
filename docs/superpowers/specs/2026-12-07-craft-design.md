@@ -265,3 +265,12 @@ Gemini skill loading).
 - The integrator commits but never pushes; public issues carry no reference material.
 - Job notes on E: rather than D:: they are small text files, and you asked for long-term storage on E: or G:.
   If you'd rather keep active job state on D: (the general storage rule), it's a one-line change.
+
+## Revisions
+
+- 2026-12-07, after the study stage of the first real job (pathweft-unigetui): role threads take the
+  orchestrator's actual name as prefix (extra reversers `-rev2`...); studies are split into bounded items, parallel
+  reversers get disjoint evidence-id prefixes; reverser effort stays `low` by default and an item that fails twice at
+  low is reopened at `medium`; the orchestrator re-prompts reversers at each per-turn checkpoint; reverser files are
+  append-only and `handoff.md`/`plan.md` are the orchestrator's; the reference clone is orchestrator-owned until study
+  and checks end; `investigation/ours.md` holds the reading of our product.

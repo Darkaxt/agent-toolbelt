@@ -22,14 +22,15 @@ Each role is its own Reframe thread (read the reframe-threads skill). Briefs are
 | Role | Thread name | provider / model |
 | --- | --- | --- |
 | Orchestrator | `craft-<job>` | claude / `opus` |
-| Reverser | `craft-<job>-rev` | openai / `gpt-6.2-sol`, `reasoning_effort` `low`; `gpt-6-sol-daybreak` on refusal |
-| Integrator | `craft-<job>-int` | gemini / `gemini-4-neon`, `low` (or `medium`, see roles) |
+| Reverser | `<orch>-rev` (`-rev2`, ...) | openai / `gpt-6.2-sol`, `reasoning_effort` `low`; `gpt-6-sol-daybreak` on refusal |
+| Integrator | `<orch>-int` | gemini / `gemini-4-neon`, `low` (or `medium`, see roles) |
 
 - The product's owner thread opens the orchestrator for a job; without one, the manager thread does. That thread is
   the **opener**.
 - `<job>` is the job folder name, a lowercase slug of product and reference (`pathweft-unigetui`): the folder is
-  `E:/Craft/<job>` and the threads are `craft-<job>`, `craft-<job>-rev` and `craft-<job>-int`. The opener picks it
-  and puts it in the orchestrator brief; nobody renames it later.
+  `E:/Craft/<job>` and the orchestrator is `craft-<job>`. The opener picks it and puts it in the orchestrator brief;
+  nobody renames it later. Role threads always take the orchestrator's **actual** thread name as prefix (`<orch>-rev`,
+  `<orch>-int`); parallel or later reversers are `<orch>-rev2`, `<orch>-rev3` and so on.
 - Threads opened by another thread start muted, and the owner talks in the opener's tile. So the orchestrator never
   asks the owner directly: it sends each batch of questions to the opener with `message_thread`, and the opener asks
   the owner in its own chat and sends the answers back.
@@ -64,8 +65,20 @@ Refusals by the reverser follow [refusals](references/refusals.md).
 ## Method
 
 Label every claim observed, derived or inferred. Absence of evidence is not proof of absence. State a hypothesis's
-prediction before testing it. Read summaries first, then page into detail. Keep `handoff.md` current so a
-compaction or a new thread can resume.
+prediction before testing it. Read summaries first, then page into detail. The orchestrator keeps `handoff.md`
+current so a compaction or a new thread can resume; role threads never write it.
+
+## Driving the reverser
+
+- **Bounded items.** Split a study into items one reverser can finish: one area or subsystem, a few checklist
+  questions. A large reference (thousands of files) gets several reversers in parallel, split by area, each with
+  its own evidence-id prefix (`R2A-`, `R2B-` ...) so their findings never collide.
+- **Effort.** The owner's default is `low`. If a reverser on a bounded item returns partial output twice, or ends a
+  turn with nothing written, end it and reopen that item at `medium`; note it in `journal.md` and in the stage
+  report to the opener.
+- **Several turns.** GPT reversers stop at a per-turn budget and checkpoint. Expect it: answer each checkpoint with a
+  short continue message that restates the remaining items in priority order, and ask for a report only when the
+  item is done or the thread nears its context limit.
 
 ## Storage
 

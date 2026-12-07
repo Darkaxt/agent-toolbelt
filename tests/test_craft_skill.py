@@ -35,6 +35,18 @@ class CraftSkillTests(unittest.TestCase):
         self.assertNotIn("one chat", skill)
         self.assertIn("Owner decisions go through \"<opener>\"", _text("references/roles.md"))
 
+    def test_study_stage_lessons(self):
+        skill = _text("SKILL.md")
+        roles = _text("references/roles.md")
+        self.assertIn("orchestrator's **actual** thread name as prefix", skill)
+        self.assertIn("## Driving the reverser", skill)
+        self.assertIn("reopen that item at `medium`", skill)
+        self.assertIn("role threads never write it", skill)
+        self.assertIn("append-only", roles)
+        self.assertIn("never delete or clean it", roles)
+        self.assertNotIn("craft-<job>-rev", skill + roles)
+        self.assertIn("ours.md", _text("references/notebook.md"))
+
     def test_reference_links_resolve(self):
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         links = set(re.findall(r"\]\((references/[^)]+)\)", text))
