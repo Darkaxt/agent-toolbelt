@@ -273,5 +273,6 @@ Gemini skill loading).
   reversers get disjoint evidence-id prefixes; reverser effort starts `low` per item (quota) and an item that fails twice
   is reopened at medium, never high (more noise on Skyrim), else split smaller; the orchestrator re-prompts reversers at each per-turn checkpoint; reverser files are
   append-only and `handoff.md`/`plan.md` are the orchestrator's; the reference clone is orchestrator-owned until study
-  and checks end; `investigation/ours.md` holds the reading of our product; after a Daybreak refusal the orchestrator first rescopes the item (on an open-source
-  reference a refusal means the approach needs rethinking), then tries Gemini Neon and Claude Opus as last candidates.
+  and checks end; `investigation/ours.md` holds the reading of our product; after a Daybreak refusal the orchestrator tries Gemini Neon, then Claude Opus (their
+  guardrails differ, so a GPT refusal predicts nothing), and reports that the approach needs checking (on an
+  open-source reference a refusal usually means the item is framed wrong).

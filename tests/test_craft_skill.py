@@ -79,7 +79,8 @@ class CraftSkillTests(unittest.TestCase):
             "daybreak_blue",
             "gpt-6-sol-daybreak",
             "final for that item",
-            "check the approach",
+            "sign to check the approach",
+            "does not predict theirs",
             "gemini-4-neon",
             "`opus`",
         ):
