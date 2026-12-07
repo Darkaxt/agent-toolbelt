@@ -46,22 +46,62 @@ def active_processes(root):
             raise ValueError('process row shape')
     except (ValueError, TypeError, KeyError) as exc:
         raise RetirementError('retirement_process_inspection_failed', 'Invalid process snapshot') from exc
-    return consumers(rows, root, os.getpid())
+    return consumers(rows, root, os.getpid(), msys_parents)
 
 
-def consumers(rows, root, current):
+def msys_parents():
+    """Windows PID -> parent Windows PID, from Git for Windows' MSYS process table.
+
+    Git Bash starts each command through a short-lived MSYS stub, so a Windows
+    ParentProcessId can name a process that has already exited even though the
+    MSYS parent (the shell that launched this helper) is still running. Returns {}
+    when Git's ps.exe is unavailable, which keeps the stricter Windows-only view.
+    """
+    try:
+        exec_path = subprocess.run(['git', '--exec-path'], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return {}
+    if not exec_path:
+        return {}
+    git_root = Path(exec_path).parents[2]
+    ps = git_root / 'usr' / 'bin' / 'ps.exe'
+    if not ps.is_file():
+        return {}
+    result = subprocess.run([str(ps), '-el'], capture_output=True, text=True,
+                            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    return parse_msys_ps(result.stdout) if result.returncode == 0 else {}
+
+
+def parse_msys_ps(text):
+    rows = {}
+    for line in text.splitlines()[1:]:
+        fields = line.split()
+        if len(fields) >= 4 and all(f.isdigit() for f in fields[:4]):
+            pid, ppid, _pgid, winpid = (int(f) for f in fields[:4])
+            rows[pid] = (ppid, winpid)
+    return {winpid: rows[ppid][1] for ppid, winpid in rows.values() if ppid in rows}
+
+
+def consumers(rows, root, current, msys=None):
     """Processes whose command line names root, other than this helper's own chain.
 
-    The chain is this process, its ancestors, and forked copies of an ancestor:
+    The chain is this process, its ancestors (through Git Bash's MSYS parents where
+    the Windows chain is broken), and forked copies of an ancestor:
     a direct child with that ancestor's exact command line. MSYS/Git Bash runs
     pipeline stages in such copies, so a shell invoking `helper --path ROOT | jq`
     would otherwise count as a live consumer of ROOT.
     """
     by_pid = {row['ProcessId']: row for row in rows}
     supervisors = set()
+    links = None
     while current and current not in supervisors:
         supervisors.add(current)
-        current = (by_pid.get(current) or {}).get('ParentProcessId')
+        parent = (by_pid.get(current) or {}).get('ParentProcessId')
+        if parent not in by_pid and msys is not None:
+            # Broken Windows chain (an exited MSYS stub): follow the MSYS parent.
+            links = msys() if links is None else links
+            parent = links.get(current, parent)
+        current = parent
     forks = {row['ProcessId'] for row in rows
              if row['ParentProcessId'] in supervisors and row.get('CommandLine')
              and row['CommandLine'] == (by_pid.get(row['ParentProcessId']) or {}).get('CommandLine')}

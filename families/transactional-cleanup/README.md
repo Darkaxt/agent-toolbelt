@@ -1,5 +1,9 @@
 # Transactional Cleanup
 
+Version 0.13.8 follows Git Bash's MSYS parent where the Windows process chain
+is broken, so the shell that launched the helper is no longer counted as a live
+consumer of the worktree it names (`worktree_active_consumers`).
+
 Version 0.13.7 reports the reviewed `manifest_sha256` from `status` and
 `inspect`, not only from `review`. Losing that value in a new shell previously left
 no supported way to issue the ticket, because reviewing again is not allowed.
