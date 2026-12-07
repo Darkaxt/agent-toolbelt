@@ -40,7 +40,8 @@ class CraftSkillTests(unittest.TestCase):
         roles = _text("references/roles.md")
         self.assertIn("orchestrator's **actual** thread name as prefix", skill)
         self.assertIn("## Driving the reverser", skill)
-        self.assertIn("reopen that item one level up", skill)
+        self.assertIn("reopen that item at `medium`", skill)
+        self.assertIn("Do not go to `high`", skill)
         self.assertIn("role threads never write it", skill)
         self.assertIn("append-only", roles)
         self.assertIn("never delete or clean it", roles)
@@ -78,6 +79,9 @@ class CraftSkillTests(unittest.TestCase):
             "daybreak_blue",
             "gpt-6-sol-daybreak",
             "final for that item",
+            "check the approach",
+            "gemini-4-neon",
+            "`opus`",
         ):
             self.assertIn(phrase, text)
         self.assertIn("never use `gpt-daybreak-blue-latest`", text.lower())
