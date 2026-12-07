@@ -1,6 +1,7 @@
 # Study modules
 
-**Open source**: read the source with normal repository tools (clone into `D:/Temp/craft/<job>/ref`); no REA.
+**Open source**: read the source with normal repository tools (the orchestrator clones it into `D:/Temp/craft/<job>/ref`,
+which lives until study and checks end); no REA.
 **Deep**: the reference is shipped; use REA through the Coordinator gate (`gate run --tool rea`, per the
 reverse-engineer-anything skill and `E:/Tools/REA/STORAGE.md`). Static study needs no extra permission.
 
