@@ -98,12 +98,17 @@ Reframe thread.
 - **Open source**: the reference has public source. The reverser reads source with normal repository tools; no REA.
 - **Deep**: the reference is a shipped binary or package. The reverser uses REA through the Coordinator gate for
   every target kind REA supports (table below), with runtime observation only where the brief allows it.
-- **Clean room** (flag, either mode; on by default in Deep mode and for references whose licence is incompatible
-  with our product's): the spec contains behaviour only, never code, identifiers or structure copied from the
+- **Clean room** (flag, either mode; **on by default for every job**, switched off only when the reference's licence
+  explicitly lets us reuse its code in our product, e.g. MIT/Apache code into an MIT product with attribution): the spec contains behaviour only, never code, identifiers or structure copied from the
   reference. Before handing it over, the orchestrator checks the spec twice: a read-through, and a mechanical
   search of the spec for the reference's identifiers (symbol, class, string and file names the reverser recorded
   in `findings.md`). Any hit blocks the handover until rewritten. The owner can set or clear the flag per job in
   `craft.json`.
+- **Legal basis** (every job, in `brief.md`): the licence only governs copying the reference's code. The job also
+  records the other limits that apply regardless of licence or clean room: EULA terms on reverse engineering and
+  the statutory exceptions that override them (in the EU, decompilation for interoperability), anti-circumvention
+  rules (no breaking DRM or licence checks), patents, and trademarks and look-alike branding. This is a checklist
+  for the owner to decide on, not legal advice; a job the owner hasn't cleared stays at study.
 - **Running the reference**: static study needs no extra permission. Running the reference product (Deep runtime
   observation) happens only inside a disposable Windows Sandbox guest or the Android emulator through their gates,
   never on the host desktop or a physical device, and only when the job's brief, approved by the owner when the
@@ -248,7 +253,7 @@ Gemini skill loading).
 - Job state under `E:/Craft/<job>`, archived to G:; scratch under E:/Temp and D:/Temp.
 - Integrator `medium` only on cross-subsystem gaps or after a failed `low` attempt.
 - Stage order and the stage 2 and 3 pilots.
-- Clean room on by default in Deep mode, with a mechanical identifier search as the leakage gate.
+- Clean room on by default for every job (off only when the licence allows reuse), with a mechanical identifier search as the leakage gate; a per-job legal-basis checklist the owner clears.
 - Running a reference only in Sandbox or the emulator, and only when the job brief allows it.
 - The integrator commits but never pushes; public issues carry no reference material.
 - Job notes on E: rather than D:: they are small text files, and you asked for long-term storage on E: or G:.
