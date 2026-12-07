@@ -20,6 +20,7 @@ Start by choosing the one family you actually need:
 | Claude Context Transfer | Claude Code session takeover and Codex-to-Claude migration with verified archive and thread-cleanup retirement | `families/claude-context-transfer` | bundled Python helper |
 | Transactional Cleanup | reviewed generated-output snapshots and Windows identity-bound deletion tickets | `families/transactional-cleanup` | `agent-toolbelt-transactional-cleanup` |
 | C-Drive Maintenance | active lifecycle-specific cleanup and compatible toolchain consolidation with existing task owners | `families/c-drive-maintenance` | `agent-toolbelt-c-drive-maintenance` |
+| Byparr Fetch | read public pages that answer plain fetches with 403/503 or a Cloudflare challenge, through a self-hosted Byparr service, before falling back to a browser | `families/byparr-fetch` | - |
 | Craft | study a reference product, build its features into ours and check against it, as Claude/GPT/Gemini Reframe threads with REA for shipped references | `families/craft` | - |
 | D-Temp Maintenance | owner-driven sweeps and verified cleanup of agent temporary clones, worktrees and outputs | `families/d-temp-maintenance` | - |
 | Everything | global filename and path lookup | `families/everything` | `agent-toolbelt-everything` |
@@ -58,6 +59,7 @@ Public skill names:
 - `transactional-cleanup`
 - `c-drive-maintenance`
 - `d-temp-maintenance`
+- `byparr-fetch`
 - `craft`
 - `everything-search`
 - `antigravity-cli`

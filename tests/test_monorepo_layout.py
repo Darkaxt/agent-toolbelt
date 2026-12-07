@@ -24,6 +24,10 @@ EXPECTED_FAMILIES = {
         "runtime": False,
         "has_claude": False,
     },
+    "byparr-fetch": {
+        "runtime": False,
+        "has_claude": False,
+    },
     "d-temp-maintenance": {
         "runtime": False,
         "has_claude": False,
