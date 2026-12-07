@@ -270,9 +270,9 @@ Gemini skill loading).
 
 - 2026-12-07, after the study stage of the first real job (pathweft-unigetui): role threads take the
   orchestrator's actual name as prefix (extra reversers `-rev2`...); studies are split into bounded items, parallel
-  reversers get disjoint evidence-id prefixes; reverser effort starts `low` per item (quota) and an item that fails twice
-  is reopened at medium, never high (more noise on Skyrim), else split smaller; the orchestrator re-prompts reversers at each per-turn checkpoint; reverser files are
+  reversers get disjoint evidence-id prefixes; reverser items climb one ladder (Sol low, Sol medium, Neon low, Neon medium, then redesign the
+  approach), any refusal goes to Daybreak low and then redesign, never `high`; the orchestrator re-prompts reversers at each per-turn checkpoint; reverser files are
   append-only and `handoff.md`/`plan.md` are the orchestrator's; the reference clone is orchestrator-owned until study
-  and checks end; `investigation/ours.md` holds the reading of our product; after a Daybreak refusal the orchestrator tries Gemini Neon, then Claude Opus (their
-  guardrails differ, so a GPT refusal predicts nothing), and reports that the approach needs checking (on an
-  open-source reference a refusal usually means the item is framed wrong).
+  and checks end; `investigation/ours.md` holds the reading of our product.
+- 2026-12-07, after the spec stage: a partial clean room (reuse of a named subset at a pinned commit, with
+  attribution and a vendor manifest); a "candidate" label for public syntax the reference never exercises.
