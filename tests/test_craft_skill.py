@@ -40,8 +40,13 @@ class CraftSkillTests(unittest.TestCase):
         roles = _text("references/roles.md")
         self.assertIn("orchestrator's **actual** thread name as prefix", skill)
         self.assertIn("## Driving the reverser", skill)
-        self.assertIn("reopen that item at `medium`", skill)
-        self.assertIn("Do not go to `high`", skill)
+        for phrase in (
+            "`gpt-6.2-sol` `low` -> `gpt-6.2-sol` `medium` -> `gemini-4-neon` `low` -> `gemini-4-neon` `medium` -> redesign the approach",
+            "`gpt-6-sol-daybreak` at `low`",
+            "Never `high`",
+            "labelled candidate",
+        ):
+            self.assertIn(phrase, skill)
         self.assertIn("role threads never write it", skill)
         self.assertIn("append-only", roles)
         self.assertIn("never delete or clean it", roles)
@@ -79,17 +84,16 @@ class CraftSkillTests(unittest.TestCase):
             "daybreak_blue",
             "gpt-6-sol-daybreak",
             "final for that item",
-            "sign to check the approach",
-            "does not predict theirs",
+            "redesign the approach",
             "gemini-4-neon",
-            "`opus`",
+            "not a reverser rung",
         ):
             self.assertIn(phrase, text)
         self.assertIn("never use `gpt-daybreak-blue-latest`", text.lower())
 
     def test_clean_room_and_legal(self):
         text = _text("references/legal.md").lower()
-        for phrase in ("on by default", "interface facts", "stays at study", "not legal advice"):
+        for phrase in ("on by default", "interface facts", "stays at study", "not legal advice", "partial", "vendor manifest"):
             self.assertIn(phrase, text)
 
     def test_runtime_only_in_gates(self):

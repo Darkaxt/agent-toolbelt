@@ -2,7 +2,7 @@
 
 ```text
 E:/Craft/<job>/
-  craft.json            product, reference, mode, clean_room, legal_cleared, threads, models, status
+  craft.json            product, reference, mode, clean_room (on/off/partial), legal_cleared, threads, models, status
   capture/              reference captures and REA evidence exports (large raw files in E:/Temp/craft/<job>)
   investigation/
     brief.md            the owner's goal and why; legal basis

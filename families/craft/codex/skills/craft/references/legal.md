@@ -20,6 +20,13 @@ A job the owner hasn't cleared stays at study: no spec, no build. Set `legal_cle
 On by default for every job. Off only when the reference's licence explicitly lets us reuse its code in our product
 (for example MIT or Apache code into an MIT product, with attribution); record that licence in `craft.json`.
 
+**Partial.** The owner can turn the clean room off for a named subset only (for example the per-package-manager
+adapters, with UI and settings our own) when the licence allows reusing that code. Record in `craft.json` the
+subset paths, the pinned commit and the licence (`clean_room`: `partial`). The integrator may read exactly those
+paths at that commit, read-only. Code taken from them keeps an attribution header and is listed in a vendor manifest
+in our repository (source, commit, licence, files). Everything outside the subset stays clean room: the leakage gate
+runs on the whole spec, and identifiers from the subset pass only in the rows that build it.
+
 With the clean room on, the spec holds behaviour only: what the user sees and does, inputs, outputs, edge cases.
 No code, internal structure or internal names from the reference.
 

@@ -22,7 +22,7 @@ Each role is its own Reframe thread (read the reframe-threads skill). Briefs are
 | Role | Thread name | provider / model |
 | --- | --- | --- |
 | Orchestrator | `craft-<job>` | claude / `opus` |
-| Reverser | `<orch>-rev` (`-rev2`, ...) | openai / `gpt-6.2-sol`, `reasoning_effort` `low`; `gpt-6-sol-daybreak` on refusal; then Gemini, then Claude as last candidates |
+| Reverser | `<orch>-rev` (`-rev2`, ...) | openai / `gpt-6.2-sol`, `reasoning_effort` `low`; escalates per item along the ladder in "Driving the reverser" |
 | Integrator | `<orch>-int` | gemini / `gemini-4-neon`, `low` (or `medium`, see roles) |
 
 - The product's owner thread opens the orchestrator for a job; without one, the manager thread does. That thread is
@@ -65,7 +65,9 @@ Refusals by the reverser follow [refusals](references/refusals.md).
 ## Method
 
 Label every claim observed, derived or inferred. Absence of evidence is not proof of absence. State a hypothesis's
-prediction before testing it. Read summaries first, then page into detail. The orchestrator keeps `handoff.md`
+prediction before testing it. Public syntax the reference never exercises (a CLI subcommand or API
+call known only from documentation) is labelled candidate: unverified, and it needs a fixture or a cited document
+before it becomes a contract in the spec. Read summaries first, then page into detail. The orchestrator keeps `handoff.md`
 current so a compaction or a new thread can resume; role threads never write it.
 
 ## Driving the reverser
@@ -73,11 +75,20 @@ current so a compaction or a new thread can resume; role threads never write it.
 - **Bounded items.** Split a study into items one reverser can finish: one area or subsystem, a few checklist
   questions. A large reference (thousands of files) gets several reversers in parallel, split by area, each with
   its own evidence-id prefix (`R2A-`, `R2B-` ...) so their findings never collide.
-- **Effort.** Start every item at `low`: it saves quota, and on the Skyrim reversing work low and medium gave about
-  the same output. Raise effort per item, never globally: if a reverser on a bounded item returns partial output
-  twice, or ends a turn with nothing written, end it and reopen that item at `medium`. Do not go to `high`: it added
-  noise, not substance. If medium still fails, split the item smaller. Record each raise and its reason in
-  `journal.md` and the stage report, and start the next item at `low` again.
+- **Escalation ladder.** Every item starts on `gpt-6.2-sol` at `low`: it saves quota, and bounded items usually
+  finish there. Escalate per item, never globally, and start the next item at the bottom again. The two kinds of
+  failure take different paths:
+  - *Did not deliver* (partial output twice, or a turn that ends with nothing written): end the thread and reopen the
+    item on the next rung, `gpt-6.2-sol` `low` -> `gpt-6.2-sol` `medium` -> `gemini-4-neon` `low` -> `gemini-4-neon`
+    `medium` -> redesign the approach.
+  - *Refused* (`REFUSED:`) on any of those four rungs: reopen the item on Daybreak, `gpt-6-sol-daybreak` at `low`, as
+    in [refusals](references/refusals.md). If Daybreak refuses or does not deliver, redesign the approach.
+- **Never `high`.** On the Skyrim work it added noise, and low and medium gave about the same output.
+- **Redesign the approach** means stop escalating and change the item: split it smaller, rescope it to the behaviour
+  we need, or change the route (source reading or REA). Record why in the approach-recovery ledger and tell the
+  owner. Record every rung and its reason in `journal.md` and the stage report.
+- **Gemini rungs.** A Gemini reverser gets the same brief as its second turn (see roles.md) and must send its report
+  with `message_thread`; its skills come from `~/.agents/skills`.
 - **Several turns.** GPT reversers stop at a per-turn budget and checkpoint. Expect it: answer each checkpoint with a
   short continue message that restates the remaining items in priority order, and ask for a report only when the
   item is done or the thread nears its context limit.
