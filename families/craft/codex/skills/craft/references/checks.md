@@ -3,6 +3,10 @@
 The orchestrator runs the checks after each build, on our built branch and, where a reference observation is needed,
 against the study's evidence.
 
+Gate tickets are private to the thread that opened them: the orchestrator cannot read the integrator's. Build and
+test results come from the terminal JSON lines the integrator pastes into its report; count a result as
+integrator-reported until the orchestrator reruns it through its own gate.
+
 | Check | Route |
 | --- | --- |
 | `website` | Claude in Chrome at three widths (390, 768, 1440 px); screenshot each |

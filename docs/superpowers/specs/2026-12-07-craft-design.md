@@ -276,3 +276,5 @@ Gemini skill loading).
   and checks end; `investigation/ours.md` holds the reading of our product.
 - 2026-12-07, after the spec stage: a partial clean room (reuse of a named subset at a pinned commit, with
   attribution and a vendor manifest); a "candidate" label for public syntax the reference never exercises.
+- 2026-12-07, after the first build: the integrator tests isolated from the product's real state and never
+  runs host-writing scenarios outside the Sandbox gate; it pastes gate result JSON, since tickets are private.
