@@ -20,7 +20,7 @@ import sys
 from typing import Any, Iterable
 from uuid import UUID
 
-VERSION = "0.2.1"
+VERSION = "0.2.3"
 PREFIX = "agent_toolbelt_claude_context_transfer"
 DEFAULT_ARCHIVE_ROOT = Path(r"G:\Archives\Claude\ContextTransfers")
 DEFAULT_REFRAME_STATE = Path(r"D:\Tools\Reframe\profiles\ClaudeGPT\state.json")
@@ -329,7 +329,10 @@ def tool_entries(number: int, record: dict[str, Any]) -> list[dict[str, Any]]:
 
 def session_transcripts(home: Path, session_id: str, subagents: bool) -> list[Path]:
     main, files, _ = owned_members(home, exact_id(session_id, "session"))
-    return [main] + ([p for p in files if p.suffix == ".jsonl" and p != main] if subagents else [])
+    # Reframe moves what Claude Code no longer reads (before the last compaction) to <session>/history/history.jsonl.
+    history = main.with_suffix("") / "history" / "history.jsonl"
+    earlier = [history] if history.is_file() else []
+    return earlier + [main] + ([p for p in files if p.suffix == ".jsonl" and p not in (main, history)] if subagents else [])
 
 
 def search(home: Path, session_id: str, pattern: str, kinds: set[str] | None, tools: bool, subagents: bool,
@@ -369,7 +372,8 @@ def search(home: Path, session_id: str, pattern: str, kinds: set[str] | None, to
 def show(home: Path, session_id: str, line: int, chars: int, offset: int, subagent_file: str | None) -> dict[str, Any]:
     """One transcript record's searchable text (bounded window), to expand a search hit."""
     paths = session_transcripts(home, session_id, bool(subagent_file))
-    path = next((p for p in paths if p.name == subagent_file), None) if subagent_file else paths[0]
+    # A hit's "file" names it: history.jsonl, a subagent transcript, or (none) the transcript, which comes last.
+    path = next((p for p in paths if p.name == subagent_file), None) if subagent_file else paths[-1]
     if path is None:
         raise TransferError("file_not_found", "No such transcript for this session.", file=subagent_file)
     for number, record in iter_records(path):
