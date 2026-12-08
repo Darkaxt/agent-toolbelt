@@ -3,7 +3,7 @@ name: claude-context-transfer
 description: Take over a long-running Claude Code session into a fresh independent session, or migrate a Codex task into Claude Code, with bounded context evidence, a verified recovery archive and disk-reclaiming retirement of the original. Use for oversized Claude transcripts, Codex-to-Claude moves, restoring an archived session, and searching this session's own transcript after compaction.
 license: MIT
 metadata:
-  version: "0.2.1"
+  version: "0.2.3"
   compatibility: Windows, Python 3.11+, 7-Zip. Claude Code destination. Retirement uses the installed thread-cleanup skill; Codex sources reuse the installed Codex context-transfer runtime.
 ---
 
@@ -132,6 +132,10 @@ python -I <skill>/scripts/claude_context_transfer.py search --pattern "gh pr mer
 python -I <skill>/scripts/claude_context_transfer.py search --pattern "<regex>" --subagents                   # include subagent transcripts
 python -I <skill>/scripts/claude_context_transfer.py show --line <line> [--file <subagent file>] [--offset 0 --chars 4000]
 ```
+
+When Reframe has moved the conversation before the last compaction to `<session>/history/history.jsonl`, search
+reads that file first, then the transcript; its hits say `"file": "history.jsonl"`, and `show --file history.jsonl`
+expands them. Archives and retirement already take the whole `<session>/` folder, history included.
 
 Search covers user/assistant text, compaction summaries, titles, PR links and system errors;
 `--tools` adds tool calls and results. Matching is case-insensitive. Results are bounded

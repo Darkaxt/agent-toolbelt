@@ -146,6 +146,26 @@ class ClaudeContextTransferTests(unittest.TestCase):
         with self.assertRaises(cct.TransferError):
             cct.search(self.home, SRC, "(", None, False, False, 10, 80, False)
 
+    def test_search_and_show_read_moved_history_first(self):
+        history = self.main.with_suffix("") / "history" / "history.jsonl"
+        history.parent.mkdir(parents=True)
+        history.write_text(line(type="user", sessionId=SRC, message={"role": "user", "content": "Earlier: pick the lexer"}),
+                           encoding="utf-8")
+        found = cct.search(self.home, SRC, "lexer|parser", None, False, False, 10, 80, False)
+        self.assertEqual([m["file"] for m in found["matches"]], ["history.jsonl", self.main.name])
+        self.assertIn("pick the lexer", cct.show(self.home, SRC, 1, 100, 0, "history.jsonl")["text"])
+        self.assertIn("Old work", json.dumps(cct.show(self.home, SRC, 1, 100, 0, None)))
+
+    def test_search_and_show_read_moved_history_first(self):
+        history = self.main.with_suffix("") / "history" / "history.jsonl"
+        history.parent.mkdir(parents=True)
+        history.write_text(line(type="user", sessionId=SRC, message={"role": "user", "content": "Earlier: pick the lexer"}),
+                           encoding="utf-8")
+        found = cct.search(self.home, SRC, "lexer|parser", None, False, False, 10, 80, False)
+        self.assertEqual([m["file"] for m in found["matches"]], ["history.jsonl", self.main.name])
+        self.assertIn("pick the lexer", cct.show(self.home, SRC, 1, 100, 0, "history.jsonl")["text"])
+        self.assertIn("Old work", json.dumps(cct.show(self.home, SRC, 1, 100, 0, None)))
+
     @unittest.skipUnless(HAS_7Z, "7-Zip required")
     def test_pack_verify_gate_restore_and_completion(self):
         result, manifest = self.inspect()
