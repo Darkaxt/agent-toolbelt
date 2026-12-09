@@ -1,6 +1,6 @@
 ---
 name: byparr-fetch
-description: Read a public web page that blocks plain fetches, through the owner's Byparr challenge-solving service. Use when WebFetch or curl returns 403 Forbidden, 503, 429, a Cloudflare "Just a moment" or "Verify you are human" page, or an empty bot-wall page for a public URL, before falling back to the browser.
+description: Read a public web page that blocks plain fetches, through the owner's Byparr challenge-solving service. Use when WebFetch says "Claude Code is unable to fetch from <domain>" (its own blocklist, e.g. reddit.com), or WebFetch or curl returns 403 Forbidden, 503, 429, a Cloudflare "Just a moment" or "Verify you are human" page, or an empty bot-wall page for a public URL, before falling back to the browser.
 ---
 
 # Byparr fetch
@@ -15,6 +15,10 @@ browser: it is quicker, has no tab to own, and works the same for Claude, GPT an
 - WebFetch, curl or another plain HTTP read of a **public** page returned 403, 503 or 429, a challenge page
   ("Just a moment", "Checking your browser", "Verify you are human", "Attention Required"), or an almost empty
   page where content was expected.
+- WebFetch refused the domain itself: "Claude Code is unable to fetch from www.reddit.com". That is Claude
+  Code's own domain blocklist, not the site, so retrying WebFetch never helps. Reddit is the known case: fetch
+  `https://www.reddit.com/...` through Byparr (subreddit listings and threads come back in full). Do not use
+  old.reddit.com, which now shows a login wall, or the `.json` API, which answers 403.
 - Not for pages that need the owner's login, forms, clicks or scrolling (use the browser), YouTube transcripts
   (use yt-dlp-ffmpeg's `prepare-analysis`), APIs with their own client, or private or tailnet hosts (the script
   refuses them).
