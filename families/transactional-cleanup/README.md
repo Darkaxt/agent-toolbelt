@@ -1,5 +1,9 @@
 # Transactional Cleanup
 
+Version 0.13.9 reads the process snapshot as UTF-8. A command line holding a
+character outside the console codepage (an arrow, say) previously broke the JSON,
+and every worktree retirement failed with `retirement_process_inspection_failed`.
+
 Version 0.13.8 follows Git Bash's MSYS parent where the Windows process chain
 is broken, so the shell that launched the helper is no longer counted as a live
 consumer of the worktree it names (`worktree_active_consumers`).

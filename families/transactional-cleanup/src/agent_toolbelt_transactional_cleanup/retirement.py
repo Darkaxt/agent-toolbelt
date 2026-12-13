@@ -31,15 +31,18 @@ def git(root, *args, input=None):
 def active_processes(root):
     # Command-line visibility is evidence, not proof that services/tasks have no
     # dormant dependencies. The separate owner review covers those consumers.
-    command = ('Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,'
+    # UTF-8 output: through the console codepage, characters such as an arrow in
+    # another process's command line become raw control bytes and break the JSON.
+    command = ('[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false);'
+               'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,'
                'CreationDate,CommandLine | ConvertTo-Json -Compress')
     result = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', command],
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, encoding='utf-8', errors='replace')
     if result.returncode:
         raise RetirementError('retirement_process_inspection_failed',
                               'Cannot inspect visible process identities; no retirement authorized')
     try:
-        rows = json.loads(result.stdout)
+        rows = json.loads(result.stdout, strict=False)
         rows = rows if isinstance(rows, list) else [rows]
         if not all(isinstance(row, dict) and 'ProcessId' in row and 'ParentProcessId' in row
                    and 'CreationDate' in row for row in rows):
