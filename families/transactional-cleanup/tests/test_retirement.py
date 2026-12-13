@@ -217,5 +217,18 @@ class ProcessConsumerTests(unittest.TestCase):
         self.assertEqual([row['pid'] for row in consumers(rows, root, 30, lambda: links)], [40])
 
 
+    def test_process_snapshot_with_a_raw_control_character_still_parses(self):
+        from agent_toolbelt_transactional_cleanup import retirement
+        # A console codepage turns characters such as an arrow into a raw 0x1A.
+        rows = [{'ProcessId': 7, 'ParentProcessId': 1, 'CreationDate': 't',
+                 'CommandLine': 'agent "merge → release" D:/Temp/clone'}]
+        text = json.dumps(rows).replace('\u2192', '')
+        done = subprocess.CompletedProcess([], 0, stdout=text, stderr='')
+        with patch.object(retirement.subprocess, 'run', return_value=done) as run,                 patch.object(retirement, 'msys_parents', lambda: {}):
+            found = retirement.active_processes(Path('D:/Temp/clone'))
+        self.assertEqual([row['pid'] for row in found], [7])
+        self.assertEqual(run.call_args.kwargs['encoding'], 'utf-8')
+        self.assertIn('OutputEncoding', run.call_args.args[0][-1])
+
 if __name__ == '__main__':
     unittest.main()
