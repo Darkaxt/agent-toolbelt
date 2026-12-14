@@ -538,6 +538,30 @@ class Engine:
                         return False
         return True
 
+    def _external_worktrees(self, marker, scope):
+        """Live linked worktrees this Git directory serves outside scope. A
+        registration whose work tree no longer exists is stale (git worktree prune
+        would drop it) and does not count; an unreadable one fails closed."""
+        found = []
+        worktrees_dir = marker / 'worktrees'
+        if not worktrees_dir.is_dir():
+            return found
+        for entry in os.scandir(worktrees_dir):
+            gitdir = Path(entry.path) / 'gitdir'
+            try:
+                if not os.path.lexists(gitdir):
+                    continue
+                target = gitdir.read_text(encoding='utf-8').strip()
+                if not target or self._pointer_within(gitdir, target, scope):
+                    continue
+                pointer = Path(target)
+                pointer = pointer if pointer.is_absolute() else gitdir.parent / pointer
+                if os.path.lexists(pointer):
+                    found.append(str(fs.canonical(pointer.parent)))
+            except (OSError, ValueError, UnicodeDecodeError):
+                found.append(entry.path)
+        return found
+
     def _historyless(self, marker, scope):
         """A .git marker inside scope that carries no object history: a plain
         directory with no object files, or a gitdir pointer whose target is
@@ -759,6 +783,13 @@ class Engine:
                 if not marker.is_dir() or fs.reparse(marker):
                     raise CleanupError('disposable_repository_invalid',
                                        'Only standalone repositories with an internal .git directory are supported')
+                outside = self._external_worktrees(marker, path)
+                if outside:
+                    raise CleanupError(
+                        'disposable_repository_has_external_worktree',
+                        'The repository serves linked worktrees outside the folder; deleting it would '
+                        'break them. Remove those worktrees first (git worktree remove), then retry: '
+                        + ', '.join(outside))
                 result = subprocess.run(
                     ['git', '-C', str(path), 'rev-parse', '--show-toplevel', '--is-inside-work-tree'],
                     capture_output=True, check=True, text=True)

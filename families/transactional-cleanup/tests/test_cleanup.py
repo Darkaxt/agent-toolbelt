@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
 import sqlite3
 from pathlib import Path
 import subprocess
@@ -668,6 +669,53 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(error.exception.kind, 'disposable_repository_replaced')
         self.assertTrue(repository.exists())
         self.assertTrue((original / 'Packs' / 'artifact.yml').exists())
+
+    def test_repository_with_external_linked_worktree_is_refused(self):
+        repository = self.disposable_repository('main-checkout')
+        linked = self.root / 'linked-elsewhere'
+        subprocess.run(['git', '-C', str(repository), 'worktree', 'add', '-q', '-b', 'side', str(linked)],
+                       check=True, capture_output=True)
+        transaction = self.engine.begin(self.work, [repository])['transaction_id']
+        with self.assertRaises(CleanupError) as error:
+            self.engine.register(transaction, repository, 'disposable-repository',
+                                 'main repository whose linked worktree lives elsewhere', regenerated=True,
+                                 allow_disposable_repository=True)
+        self.assertEqual(error.exception.kind, 'disposable_repository_has_external_worktree')
+        self.assertTrue((repository / '.git' / 'HEAD').exists())
+
+        # Once the worktree is removed, the repository is disposable again.
+        subprocess.run(['git', '-C', str(repository), 'worktree', 'remove', str(linked)],
+                       check=True, capture_output=True)
+        transaction = self.engine.begin(self.work, [repository])['transaction_id']
+        self.engine.register(transaction, repository, 'disposable-repository',
+                             'main repository after its worktree was removed', regenerated=True,
+                             allow_disposable_repository=True)
+
+    def test_external_worktree_added_after_ticket_blocks_apply(self):
+        repository = self.disposable_repository('late-worktree')
+        transaction = self.engine.begin(self.work, [repository])['transaction_id']
+        self.engine.register(transaction, repository, 'disposable-repository',
+                             'temporary validation clone', regenerated=True,
+                             allow_disposable_repository=True)
+        review = self.engine.review(transaction)
+        ticket = self.engine.ticket(transaction, review['manifest_sha256'])['ticket_id']
+        subprocess.run(['git', '-C', str(repository), 'worktree', 'add', '-q', '-b', 'late',
+                        str(self.root / 'late-linked')], check=True, capture_output=True)
+        with self.assertRaises(CleanupError) as error:
+            self.engine.apply(ticket)
+        self.assertEqual(error.exception.kind, 'disposable_repository_has_external_worktree')
+        self.assertTrue((repository / '.git' / 'HEAD').exists())
+
+    def test_stale_external_worktree_registration_does_not_block(self):
+        repository = self.disposable_repository('stale-worktree')
+        linked = self.root / 'stale-linked'
+        subprocess.run(['git', '-C', str(repository), 'worktree', 'add', '-q', '-b', 'stale', str(linked)],
+                       check=True, capture_output=True)
+        shutil.rmtree(linked)
+        transaction = self.engine.begin(self.work, [repository])['transaction_id']
+        self.engine.register(transaction, repository, 'disposable-repository',
+                             'clone whose worktree folder is already gone', regenerated=True,
+                             allow_disposable_repository=True)
 
     def test_linked_worktree_marker_is_not_disposable_repository(self):
         repository = self.root / 'linked-worktree'

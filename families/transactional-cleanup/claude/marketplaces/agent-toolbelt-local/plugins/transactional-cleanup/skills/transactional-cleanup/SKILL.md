@@ -3,7 +3,7 @@ name: transactional-cleanup
 description: Clean task-generated Windows or Android artifacts through reviewed snapshots and exact-file tickets, including temporary test apps with recorded installation provenance.
 license: MIT
 metadata:
-  version: "0.13.9"
+  version: "0.13.10"
   compatibility: Windows 10/11, Python 3.11+, NTFS/ReFS or content-bound exFAT; Android cleanup requires ADB and device shell tools. Codex and Claude.
 ---
 
@@ -33,7 +33,9 @@ members, not leftovers. Link targets are never traversed or deleted. A nested re
 stays protected only when something outside the folder depends on it (a linked worktree
 registered elsewhere, `commondir` or `objects/info/alternates` outside). Push any work you
 need before removing a folder that holds clones. `--test-fixtures` is now implied there.
-A folder that is itself a repository still takes `--kind disposable-repository`.
+A folder that is itself a repository still takes `--kind disposable-repository`; it is
+refused (`disposable_repository_has_external_worktree`) while it serves a linked worktree
+outside the folder. Remove that worktree first (`git worktree remove`).
 An interrupted clone whose `.git` holds objects but no HEAD, packed-refs, ref file,
 index or worktree link also takes `--kind disposable-repository` at its exact root.
 

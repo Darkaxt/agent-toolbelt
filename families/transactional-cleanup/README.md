@@ -1,5 +1,11 @@
 # Transactional Cleanup
 
+Version 0.13.10 refuses `--kind disposable-repository` on a repository that serves a
+live linked worktree outside the folder (`disposable_repository_has_external_worktree`),
+at registration and again at apply. Previously only nested repositories were checked,
+so removing a main checkout deleted the Git database its outside worktree needed.
+Registrations whose work tree is already gone are stale and do not block.
+
 Version 0.13.9 reads the process snapshot as UTF-8. A command line holding a
 character outside the console codepage (an arrow, say) previously broke the JSON,
 and every worktree retirement failed with `retirement_process_inspection_failed`.
