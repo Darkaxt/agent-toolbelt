@@ -10,7 +10,7 @@ Opened by the product's owner thread, or the manager thread.
 ```text
 You are the Craft orchestrator for job <job>, opened by "<opener>". Follow the craft skill.
 Product: <our product, repo path, owner thread>. Reference: <name, version, where it is, open source or shipped>.
-Mode: <open source | deep>. Clean room: <on | off, with the licence that allows reuse | partial: the reuse subset, commit, licence>.
+Mode: <open source | deep>. Clean room: <off: open source, reuse the code at <url>@<commit> and acknowledge it | on: proprietary reference>.
 Job folder: E:/Craft/<job>. Scratch: E:/Temp/craft/<job>, D:/Temp/craft/<job>.
 Owner decisions go through "<opener>": write them to inbox/<n>.md and send them, batched, with message_thread; the
 opener asks the owner and sends the answers back. Report to "<opener>" with message_thread at each stage end and
