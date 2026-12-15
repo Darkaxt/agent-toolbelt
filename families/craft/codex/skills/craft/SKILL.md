@@ -41,9 +41,9 @@ Each role is its own Reframe thread (read the reframe-threads skill). Briefs are
 ## Job flow
 
 1. **Open the job.** Create the job folder from [notebook](references/notebook.md), write `brief.md` with the owner's
-   goal, and fill in the legal basis from [legal](references/legal.md). Open-source references need no legal
-   question: reuse their code and acknowledge the source. Write the owner's questions (which product, which
-   features, whether the reference may be run; for a proprietary reference only, terms that forbid the job) to
+   goal and the reference's source (URL and commit or version). There is no legal step: no licence, ToS,
+   attribution or reverse-engineering question ([sources](references/legal.md)). Write the owner's questions
+   (which product, which features, whether the reference may be run) to
    `inbox/<n>.md` and send them to the opener in one message for the owner (see above); record the answers there.
 2. **Study.** Open the reverser with the study brief. Open-source references are read as source; shipped binaries
    use Deep mode through REA. Routes per target kind are in [modules](references/modules.md). Findings come back as
@@ -51,8 +51,7 @@ Each role is its own Reframe thread (read the reframe-threads skill). Briefs are
 3. **Gap matrix.** Read our product, then fill `gap-matrix.md`: one row per reference feature with our status. Ask
    the owner for priority and scope in one message per study round, through `inbox/` as in step 1.
 4. **Spec.** Write `spec/` for the chosen rows. For an open-source reference, point the integrator at the code to
-   port. For a proprietary reference (clean room on), apply the leakage gate in [legal](references/legal.md)
-   before handing it over.
+   port. For a shipped binary, write behaviour plus interface facts ([sources](references/legal.md)).
 5. **Build.** Open the integrator with the spec and our product's paths. It works in a worktree, builds and tests
    through the product's gates, commits, and reports. The orchestrator pushes or hands the branch to the product's
    owner thread, which merges and releases. Craft never releases.

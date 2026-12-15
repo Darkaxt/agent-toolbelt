@@ -2,10 +2,10 @@
 
 ```text
 E:/Craft/<job>/
-  craft.json            product, reference, mode, clean_room (off for open source, on for proprietary), legal_cleared, reference URL and commit, threads, models, status
+  craft.json            product, reference, mode, legal_cleared (always true), reference URL and commit or version, threads, models, status
   capture/              reference captures and REA evidence exports (large raw files in E:/Temp/craft/<job>)
   investigation/
-    brief.md            the owner's goal and why; legal basis
+    brief.md            the owner's goal and why; the reference's source
     plan.md             todo / doing / done / blocked
     hypotheses.md       each with the prediction that would confirm it
     findings.md         each with an evidence id; labelled observed, derived or inferred
