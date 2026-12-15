@@ -51,6 +51,56 @@ class RetentionTests(unittest.TestCase):
             code = cli.main(['--state-root', str(self.engine.root), *args])
         return code, json.loads(output.getvalue())
 
+    def backdate(self, transaction, delta):
+        old = (datetime.now(timezone.utc) - delta).isoformat()
+        with closing(self.engine.connect()) as c, c:
+            c.execute('UPDATE transactions SET created_at=?,manifest_created_at=?,progress_updated_at=? WHERE transaction_id=?',
+                      (old, old, old, transaction))
+            ticket = c.execute('SELECT * FROM tickets WHERE transaction_id=?', (transaction,)).fetchone()
+            if ticket:
+                value = dict(ticket); value['issued_at'] = old
+                c.execute('UPDATE tickets SET issued_at=?,ticket_mac=? WHERE transaction_id=?',
+                          (old, self.engine._ticket_mac(value), transaction))
+
+    def rows(self, table, transaction):
+        with closing(self.engine.connect()) as c:
+            return c.execute(f'SELECT count(*) FROM {table} WHERE transaction_id=?', (transaction,)).fetchone()[0]
+
+    def test_abandoned_one_call_prepare_is_discarded_after_an_hour(self):
+        out = self.work / 'generated'; out.mkdir()
+        (out / 'keep.bin').write_bytes(b'kept')
+        fresh = self.engine.begin(self.work, [out], baseline=False)['transaction_id']
+        dead = self.engine.begin(self.work, [out], baseline=False)['transaction_id']
+        self.engine.register(dead, out, 'explicit-generated-output', 'test', regenerated=True)
+        self.engine.review(dead)
+        self.assertGreater(self.rows('manifest', dead), 0)
+        self.backdate(dead, timedelta(hours=2))
+        result = retention.maintain(self.engine)['abandoned']
+        self.assertEqual(result['discarded'], [dead])
+        self.assertEqual(self.engine.txn(dead)['state'], 'discarded')
+        self.assertEqual(self.engine.txn(fresh)['state'], 'open')
+        self.assertEqual(self.rows('manifest', dead), 0)
+        self.assertEqual(self.rows('registrations', dead), 0)
+        self.assertTrue((out / 'keep.bin').exists())
+
+    def test_step_by_step_review_survives_a_day_and_issued_tickets_keep_seven_days(self):
+        stepwise, _ = self.reviewed()
+        issued, review = self.reviewed()
+        self.engine.ticket(issued, review['manifest_sha256'])
+        for transaction in (stepwise, issued):
+            self.backdate(transaction, timedelta(hours=12))
+        self.assertEqual(retention.maintain(self.engine)['abandoned']['discarded'], [])
+        for transaction in (stepwise, issued):
+            self.backdate(transaction, timedelta(days=2))
+        self.assertEqual(retention.maintain(self.engine)['abandoned']['discarded'], [stepwise])
+        self.assertEqual(self.engine.txn(issued)['state'], 'ticketed')
+
+    def test_live_claim_preserves_an_abandoned_snapshot(self):
+        transaction, _ = self.reviewed(); self.backdate(transaction, timedelta(days=2))
+        with self.engine.locked([self.work], operation='review', transaction=transaction):
+            self.assertIn(transaction, retention.maintain(self.engine)['abandoned']['live_preserved'])
+        self.assertIn(transaction, retention.maintain(self.engine)['abandoned']['discarded'])
+
     def test_next_read_only_call_expires_issued_ticket_and_preserves_target(self):
         transaction, review = self.reviewed()
         ticket = self.engine.ticket(transaction, review['manifest_sha256'])['ticket_id']
@@ -74,7 +124,8 @@ class RetentionTests(unittest.TestCase):
             result = retention.maintain(self.engine)
             self.assertIn(transaction, result['windows']['live_preserved'])
             self.assertEqual(self.engine.txn(transaction)['state'], 'reviewed')
-        self.assertIn(transaction, retention.maintain(self.engine)['windows']['expired'])
+        # An unissued snapshot is now discarded as abandoned before the seven-day expiry.
+        self.assertIn(transaction, retention.maintain(self.engine)['abandoned']['discarded'])
 
     def test_current_review_and_ticket_still_delete_only_reviewed_output(self):
         transaction, review = self.reviewed()

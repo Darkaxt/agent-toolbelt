@@ -9,11 +9,13 @@ from pathlib import Path
 import re
 import secrets
 
-from .engine import CleanupError, encoded, host
+from .engine import BASELINE_SKIPPED, CleanupError, encoded, host
 from . import filesystem as fs
 
 DAYS = 7
 SUMMARIES = 100
+ABANDONED_PREPARE = timedelta(hours=1)
+ABANDONED_REVIEW = timedelta(days=1)
 TERMINAL = {'applied', 'revoked', 'discarded', 'expired'}
 
 
@@ -73,6 +75,31 @@ def expire_windows(engine, at):
                 raise
             busy.append(identifier)
     return {'expired': expired, 'live_preserved': busy}
+
+
+def discard_abandoned(engine, at):
+    """Drop unissued snapshots nobody will finish: a one-call prepare whose
+    process died (its baseline was skipped, so it ran in one invocation) after
+    an hour, any other unissued open/reviewed snapshot after a day. Their
+    manifests can be huge and no ticket exists, so nothing is lost."""
+    discarded, busy, skipped = [], [], []
+    with closing(engine.connect()) as connection:
+        rows = [dict(row) for row in connection.execute('''SELECT t.* FROM transactions t
+            WHERE t.state IN ('open','reviewed') AND t.detail_retained=1 AND t.ticket_id IS NULL
+            AND NOT EXISTS (SELECT 1 FROM tickets k WHERE k.transaction_id=t.transaction_id)''')]
+    for row in rows:
+        single_call = json.loads(row['discovery_json'] or '{}').get('baseline') == BASELINE_SKIPPED
+        if deadline(row) - timedelta(days=DAYS) + (ABANDONED_PREPARE if single_call else ABANDONED_REVIEW) > at:
+            continue
+        identifier = row['transaction_id']
+        try:
+            with engine.locked(json.loads(row['roots_json']), operation='discard', transaction=identifier):
+                engine.discard(identifier, 'Abandoned unissued snapshot discarded automatically; targets preserved')
+                discarded.append(identifier)
+        except CleanupError as error:
+            # Never fail the caller's command over housekeeping.
+            (busy if error.kind in {'target_busy', 'state_busy'} else skipped).append(identifier)
+    return {'discarded': discarded, 'live_preserved': busy, 'skipped': skipped}
 
 
 def authenticated(path, engine):
@@ -234,5 +261,5 @@ def compact_partials(engine):
 def maintain(engine, at=None):
     at = at or datetime.now(timezone.utc)
     return {'expiry_days': DAYS, 'target_files_deleted': 0,
-            'windows': expire_windows(engine, at), 'legacy': expire_legacy(engine, at),
+            'abandoned': discard_abandoned(engine, at), 'windows': expire_windows(engine, at), 'legacy': expire_legacy(engine, at),
             'android': expire_android(engine, at), 'compaction': compact_partials(engine)}

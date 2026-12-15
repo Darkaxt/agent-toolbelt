@@ -348,6 +348,10 @@ Keep at most 100 compact terminal summaries per backend, without target-file cop
 An in-progress operation is protected by its actual held lock, not merely its PID.
 Its expiry can be processed on a subsequent call after the operation releases it.
 This explicit lifetime supersedes the former no-expiry retention behavior.
+Unissued snapshots go sooner, discarded automatically with their targets untouched:
+a failed or empty `prepare`/`remove` drops its own snapshot at once; a one-call
+`prepare` left behind by a killed process goes after one inactive hour, and any
+other unissued open or reviewed snapshot after one inactive day.
 
 Run `state-inventory` to see retained files, unfinished transactions and live
 root claims without scanning the targets. Distinguish large active manifests from

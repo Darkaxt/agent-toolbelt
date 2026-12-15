@@ -1,5 +1,12 @@
 # Transactional Cleanup
 
+Version 0.13.11 discards unissued snapshots that nobody will finish, so the state
+database no longer fills with errors. A failed or empty `prepare`/`remove` drops
+its own snapshot immediately; every helper call also discards a one-call `prepare`
+left by a killed process after one inactive hour, and any other unissued open or
+reviewed snapshot after one inactive day. Previously they kept their full manifest
+for the seven-day expiry; one interrupted review held 800,000 rows (3 GB).
+
 Version 0.13.10 refuses `--kind disposable-repository` on a repository that serves a
 live linked worktree outside the folder (`disposable_repository_has_external_worktree`),
 at registration and again at apply. Previously only nested repositories were checked,
