@@ -8,6 +8,12 @@ This family intentionally has no runtime package or CLI. Its canonical cross-age
 
 Install that same folder in Codex or a Claude-compatible personal skill root. The workflow requires repeated specification reconciliation, blocker closure before stage advancement, and zero tracked deferrals before completion.
 
+Version 0.5.0 takes over the useful parts of the retired superpowers plan skills
+(writing-plans, executing-plans, subagent-driven-development): recorded rulings
+instead of stalls, explicit interfaces between dependent stages, a short Review
+Focus list of untested failure modes, a fresh final review that checks them, and
+a self-contained brief when a stage is delegated.
+
 Version 0.4.0 requires whole-scope source readiness before compilation or executable
 application validation, including indirect builds in launchers, hooks and CI.
 It distinguishes source readiness from verified completion, preserves the original

@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -35,6 +35,17 @@ Create a simplified staged plan from the specification. For each stage, record:
 - verification evidence required.
 
 Map every specification requirement to a stage. An unassigned requirement is a planning blocker.
+
+When a stage depends on an earlier one, record the interface between them: what
+the earlier stage produces (names, signatures, data formats, files) and what the
+later one consumes. Check these against each other before starting the later
+stage; a mismatch is a planning blocker, settled by a ruling (section 4).
+
+Add a short **Review Focus** list: the three to five inputs or conditions the
+specification implies but no planned check exercises, most likely to bite a real
+user first (empty or huge input, a missing file, a second instance, an interrupted
+run). Each line names the condition and the behavior a reasonable user expects.
+Cover each with a check in its stage, or hand it to the final review.
 
 Use complete specification-defined features as acceptance units, or complete
 specified outcomes for non-feature work. Do not split one coherent feature into
@@ -86,6 +97,19 @@ For every stage:
 9. Perform the stage-closure refactoring assessment below before ordinary advancement; resolve any current-acceptance finding within the current stage.
 
 Do not pass a stage merely because its tasks were checked off. The stage passes only when the specification comparison supports it.
+
+### Rulings, Not Stalls
+
+Conflicts, ambiguities and plan defects that the specification does not settle
+are yours to decide; do not stop to ask. Record each one in the ledger as
+`Ruling: <what you decided> - <why> - <what it costs if wrong>` and continue.
+A deviation from the plan without a ruling is a decision made in secret. Stop
+and ask only for an irreversible or destructive action, a security-sensitive
+action, a change to required behavior or scope (section 1), or a specification
+so broken that every path forward is a guess.
+
+Keep long build and test output in a log file and read its tail and failures;
+do not paste whole logs into the conversation.
 
 ### Cohesive Implementation And Verification
 
@@ -280,7 +304,13 @@ Before claiming the plan complete:
 3. Confirm `blockers = 0` and `tracked_deferrals = 0`.
 4. Inspect end-to-end evidence applicable to the integrated result; run checks where evidence is missing or invalidated or an applicable requirement mandates them.
 5. Perform the final refactoring assessment above, reusing unchanged stage-closure evidence; resolve any required finding under the same blocker/deferral rules, then repeat zero-gap reconciliation and affected verification.
-6. Report implementation evidence and any explicit user-approved specification revisions.
+6. For a non-trivial outcome, get one fresh review of the whole change, as the
+    delegation standard defines reviewers (mechanical changes need only your own
+    verification). Give the reviewers the specification, the diff or branch, the
+    ledger's `Ruling:` lines and the Review Focus list, and ask them to check each
+    Review Focus line deliberately. Grade findings by their effect on a real user;
+    fix required ones as blockers, and send a reason back for any you decline.
+7. Report implementation evidence and any explicit user-approved specification revisions.
 
 Final completion claims and delivery require this gate. Intermediate commits
 remain allowed when applicable instructions permit them; they do not validate
@@ -294,7 +324,7 @@ followed those instructions. Preserve its existing scope, authorization and work
 
 ## Related Skills
 
-- Use brainstorming when requirements or product direction are still ambiguous.
-- Use writing-plans when the user needs a detailed task-by-task implementation plan; this skill still requires stage reconciliation.
+- Use brainstorming when requirements or product direction are still ambiguous; its approved design becomes the specification here.
+- When a stage goes to a worker thread, the brief carries the specification path, the stage's requirements and acceptance criteria, its interfaces and the ledger location. The worker reports done, blocked or missing context with evidence; you verify against the specification before accepting.
 - Use systematic-debugging for unexpected behavior or failing verification.
 - Use verification-before-completion before any success claim.
