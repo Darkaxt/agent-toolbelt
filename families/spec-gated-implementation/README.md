@@ -8,6 +8,10 @@ This family intentionally has no runtime package or CLI. Its canonical cross-age
 
 Install that same folder in Codex or a Claude-compatible personal skill root. The workflow requires repeated specification reconciliation, blocker closure before stage advancement, and zero tracked deferrals before completion.
 
+Version 0.5.1 places the compilation boundary at the end of each stage, matching
+how the owner works: a stage builds and validates once its source is complete,
+never per helper or component, and no longer waits for every authorized stage.
+
 Version 0.5.0 takes over the useful parts of the retired superpowers plan skills
 (writing-plans, executing-plans, subagent-driven-development): recorded rulings
 instead of stalls, explicit interfaces between dependent stages, a short Review

@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -57,13 +57,14 @@ Keep a cumulative reconciliation ledger in the plan or a nearby status artifact.
 
 Plan source implementation separately from compiled acceptance. By default,
 compilation and executable application validation wait until **all required source
-changes and integration in the currently authorized outcome are ready**, not merely
-one helper, feature or stage. A smaller verification scope does not open this gate
-early. A user-specified stricter boundary remains binding.
+changes and integration of the current stage are ready**, not merely one helper,
+component or partial feature. Each stage ends with its build and validation, so
+problems surface one stage at a time. A smaller verification scope does not open
+this gate early. A user-specified stricter boundary remains binding.
 
 Assign source-stage criteria that can be checked by source inspection, and map
-every compiled/runtime criterion to a named integrated-validation stage after
-whole-scope source readiness. Preserve the actual required behavior and checks.
+every compiled/runtime criterion to the validation that closes its stage, after
+that stage's source readiness. Preserve the actual required behavior and checks.
 For an existing plan, record the user's timing instruction before reconciling
 criteria; do not silently waive an existing criterion, mark an unverified stage
 COMPLETE, fabricate a BLOCKED stage, or open parallel stages to escape it.
@@ -88,7 +89,7 @@ For every stage:
 
 1. Implement only the planned stage scope, with at most one ACTIVE stage.
 2. Prioritize the narrowest required integrated workflow and its remaining acceptance criteria.
-3. Check source-stage criteria by inspection. Open the compilation boundary below only after whole-scope source reconciliation; then validate the integrated outcome against its assigned criteria and inspect actual evidence.
+3. Check source-stage criteria by inspection. Open the compilation boundary below only after the stage's source reconciliation; then validate the integrated outcome against its assigned criteria and inspect actual evidence.
 4. Re-read the authoritative specification, not only the plan.
 5. Compare the delivered behavior and evidence with every applicable requirement.
 6. Update the reconciliation ledger and classify every required gap as a `blocker` or `tracked_deferral`.
@@ -134,7 +135,7 @@ optional edge-case work while required integration remains unfinished.
 
 Batch related edits and write meaningful test-first reproductions when useful;
 do not execute a reproduction that compiles or runs the application before the
-whole-scope source boundary. Source inspection, navigation and non-building
+stage's source boundary. Source inspection, navigation and non-building
 text/schema checks remain available. Diagnostic feedback is not feature
 validation, stage acceptance or a completion claim. It must not become repeated
 component build/device/report ceremonies. Use the smallest credible affected checks
@@ -150,7 +151,7 @@ make a patch appear efficient.
 
 ### Compilation Boundary And Original Tickets
 
-Before the first build, reconcile the complete authorized implementation against
+Before a stage's first build, reconcile that stage's complete implementation against
 the authoritative specification. Record once in the existing ledger:
 
 - the exact project/scope and stable source-stage IDs from the agreed plan;
