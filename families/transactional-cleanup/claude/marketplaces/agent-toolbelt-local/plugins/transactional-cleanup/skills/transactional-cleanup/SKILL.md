@@ -3,7 +3,7 @@ name: transactional-cleanup
 description: Clean task-generated Windows or Android artifacts through reviewed snapshots and exact-file tickets, including temporary test apps with recorded installation provenance.
 license: MIT
 metadata:
-  version: "0.13.10"
+  version: "0.13.11"
   compatibility: Windows 10/11, Python 3.11+, NTFS/ReFS or content-bound exFAT; Android cleanup requires ADB and device shell tools. Codex and Claude.
 ---
 
@@ -47,8 +47,8 @@ finish --transaction <id> --manifest-sha256 <hash from prepare>
 ```
 
 Read `paths` and `excluded` from `prepare` before calling `finish`; its `next`
-field holds the exact finish command. If nothing is eligible, `next` is a
-`discard`. Kinds: `temporary` (default), `compiler-output`, `package-cache`,
+field holds the exact finish command. If nothing is eligible, or `prepare` fails,
+it discards its own snapshot and `next` is null. Kinds: `temporary` (default), `compiler-output`, `package-cache`,
 `browser-artifact`, `media-intermediate`, `test-output`, `generated-report`,
 `explicit-generated-output`, `disposable-repository`.
 

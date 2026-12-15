@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import collections
 import os
+import sqlite3
 import stat
 from pathlib import Path
 
@@ -98,21 +99,37 @@ def prepare(engine, paths, evidence, kind='temporary', workspace=None, test_fixt
         transaction = engine.begin(workspace, paths, baseline=False)['transaction_id']
     roots = engine.transaction_roots(transaction)
     with engine.locked(roots, operation='prepare', transaction=transaction):
-        for path in paths:
-            engine.register(transaction, path, kind, evidence, regenerated=True,
-                            allow_disposable_repository=kind == 'disposable-repository',
-                            allow_historyless_git=test_fixtures)
-            # Fixture trees hold throwaway links: each exact link object is
-            # registered as a leaf; its target is never traversed or deleted.
-            for link in (_fixture_links(path) if test_fixtures and Path(path).is_dir() else ()):
-                engine.register(transaction, link, kind, evidence, regenerated=True, allow_leaf_reparse=True,
-                                allow_historyless_git='.git' in {part.casefold() for part in link.parts})
-        reviewed = engine.review(transaction)
-        summary = _summary(engine, transaction, paths)
+        try:
+            for path in paths:
+                engine.register(transaction, path, kind, evidence, regenerated=True,
+                                allow_disposable_repository=kind == 'disposable-repository',
+                                allow_historyless_git=test_fixtures)
+                # Fixture trees hold throwaway links: each exact link object is
+                # registered as a leaf; its target is never traversed or deleted.
+                for link in (_fixture_links(path) if test_fixtures and Path(path).is_dir() else ()):
+                    engine.register(transaction, link, kind, evidence, regenerated=True, allow_leaf_reparse=True,
+                                    allow_historyless_git='.git' in {part.casefold() for part in link.parts})
+            reviewed = engine.review(transaction)
+            summary = _summary(engine, transaction, paths)
+        except BaseException as error:
+            # A failed prepare can never be finished: drop its snapshot now
+            # instead of keeping an unsealed manifest for the expiry window.
+            _discard_quietly(engine, transaction, f'prepare failed: {getattr(error, "kind", type(error).__name__)}')
+            raise
+        if not reviewed['candidate_count']:
+            engine.discard(transaction, 'prepare found nothing eligible to delete')
+            reviewed['state'] = 'discarded'
     reviewed.update(operation='prepare', **summary)
     reviewed['next'] = (f'finish --transaction {transaction} --manifest-sha256 {reviewed["manifest_sha256"]}'
-                        if reviewed['candidate_count'] else f'discard --transaction {transaction} --reason "nothing to delete"')
+                        if reviewed['candidate_count'] else None)
     return reviewed
+
+
+def _discard_quietly(engine, transaction, reason):
+    try:
+        engine.discard(transaction, reason)
+    except (CleanupError, OSError, sqlite3.Error):
+        pass  # retention sweeps whatever could not be dropped here
 
 
 def finish(engine, transaction, manifest_sha256, dry_run=False):
@@ -141,8 +158,7 @@ def remove(engine, paths, evidence, kind='temporary', dry_run=False, test_fixtur
             raise CleanupError('use_prepare',
                                f'One-step remove is limited to folders below a Temp root; use prepare/finish for {path}')
     prepared = prepare(engine, paths, evidence, kind, test_fixtures=test_fixtures)
-    if not prepared['candidate_count']:
-        engine.discard(prepared['transaction_id'], 'remove found nothing eligible to delete')
+    if not prepared['candidate_count']:  # prepare already discarded the empty snapshot
         prepared.update(operation='remove', next=None)
         return prepared
     result = finish(engine, prepared['transaction_id'], prepared['manifest_sha256'], dry_run)

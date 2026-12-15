@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
@@ -66,6 +66,26 @@ class StreamlinedCleanupTests(unittest.TestCase):
         finished = streamlined.finish(self.engine, prepared['transaction_id'], prepared['manifest_sha256'])
         self.assertEqual(finished['state'], 'applied')
         self.assertFalse(folder.exists())
+
+    def test_failed_prepare_discards_its_snapshot(self):
+        folder = self.scratch()
+        with patch.object(Engine, 'review', side_effect=CleanupError('scan_failed', 'boom')):
+            with self.assertRaises(CleanupError):
+                streamlined.prepare(self.engine, [folder], 'test scratch')
+        with closing(self.engine.connect()) as c:
+            states = [row[0] for row in c.execute('SELECT state FROM transactions')]
+        self.assertEqual(states, ['discarded'])
+        self.assertTrue(folder.exists())
+
+    def test_prepare_with_nothing_eligible_discards_itself(self):
+        repository = self.root / 'clone'
+        (repository / 'Packs').mkdir(parents=True)
+        (repository / 'Packs' / 'tracked.yml').write_text('name: fixture', encoding='utf-8')
+        subprocess.run(['git', 'init', str(repository)], check=True, capture_output=True)
+        subprocess.run(['git', '-C', str(repository), 'add', '.'], check=True, capture_output=True)
+        prepared = streamlined.prepare(self.engine, [repository / 'Packs'], 'only tracked source')
+        self.assertEqual((prepared['state'], prepared['next']), ('discarded', None))
+        self.assertEqual(self.engine.txn(prepared['transaction_id'])['state'], 'discarded')
 
     def test_finish_rejects_a_hash_that_was_not_reviewed(self):
         folder = self.scratch()
