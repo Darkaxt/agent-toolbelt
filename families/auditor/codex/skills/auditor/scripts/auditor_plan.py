@@ -1,0 +1,204 @@
+"""Decide the auditor's next step and print the exact Reframe call to make.
+
+Reads the subscription quota (LLM Coordinator `usage quota` JSON) and Reframe's
+threads.json and tasks folder. Prints one JSON object:
+
+  decision  launch | wake | defer | pending
+  calls     Reframe MCP calls to make, in order, as {"tool": ..., "args": {...}}
+
+launch: no "<invoker> Auditor" thread exists on the chosen provider; open it.
+wake:   it exists; message it the brief (and fix its model first if it drifted).
+defer:  quota is low; schedule one audit at the actual reset date.
+pending: a deferred audit for this project is already scheduled; nothing to do.
+
+Usage:
+  python -B auditor_plan.py --project NAME --base SHA --brief-file PATH
+         [--quota-file PATH] [--reframe-dir PATH] [--session ID] [--now UNIX]
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+WEEKLY_FLOOR = 25.0   # owner rule: under 25% weekly the audit waits for the reset
+SHORT_FLOOR = 10.0    # a current short window below this blocks until it resets
+SEATS = {
+    # quota provider id -> Reframe seat
+    "codex": {"provider": "openai", "model": "gpt-6.3-astra", "label": "Astra 6.3"},
+    "claude": {"provider": "claude", "model": "fable", "label": "Fable"},
+}
+EFFORT = "high"
+
+
+def load_quota(path):
+    if path:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    client = Path(os.environ.get("LOCALAPPDATA", "")) / "Tools" / "llm-coordinator" / "bin" / "coordinator-client.exe"
+    out = subprocess.run([str(client), "usage", "quota"], capture_output=True, text=True, check=True,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return json.loads(out.stdout)
+
+
+def seat_status(provider, now):
+    """Return (eligible, weekly_remaining, eligible_at, note) for one quota provider."""
+    if provider is None or provider.get("state") != "available":
+        return False, None, None, "no current quota reading"
+    weekly = None
+    blocked_until = []
+    for window in provider.get("windows", []):
+        if window.get("status") != "current":
+            continue
+        remaining = float(window.get("remainingPercent", 0))
+        resets = window.get("resetsAt")
+        if window.get("windowMinutes", 0) >= 10080:
+            weekly = (remaining, resets)
+            if remaining < WEEKLY_FLOOR:
+                blocked_until.append(resets)
+        elif remaining < SHORT_FLOOR:
+            blocked_until.append(resets)
+    if weekly is None:
+        return False, None, None, "weekly window not reported"
+    if blocked_until:
+        known = [r for r in blocked_until if r]
+        return False, weekly[0], (max(known) if known else None), "below floor"
+    return True, weekly[0], now, "ok"
+
+
+def threads(reframe_dir):
+    data = json.loads((reframe_dir / "threads.json").read_text(encoding="utf-8"))
+    items = data.get("threads", data)
+    return list(items.values()) if isinstance(items, dict) else list(items)
+
+
+def squash(text):
+    return re.sub(r"[^a-z0-9]+", "", text.lower())
+
+
+def find_auditor(all_threads, provider, names):
+    """The persistent auditor thread on this provider, matched ignoring case and spacing."""
+    wanted = [squash(n) + "auditor" for n in names]
+    for key in wanted:
+        for thread in all_threads:
+            if thread.get("provider") == provider and squash(thread.get("name", "")) == key:
+                return thread
+    return None
+
+
+def pending_task(reframe_dir, task_name, session):
+    """An ACTIVE task of this thread with this name that has runs left."""
+    root = reframe_dir / "tasks"
+    if not root.is_dir():
+        return None
+    for folder in root.iterdir():
+        toml = folder / "automation.toml"
+        if not toml.is_file():
+            continue
+        text = toml.read_text(encoding="utf-8")
+        fields = dict(re.findall(r'^(\w+) = "([^"]*)"', text, flags=re.M))
+        if fields.get("name") != task_name or fields.get("status") != "ACTIVE":
+            continue
+        if session and fields.get("target_thread_id") != session:
+            continue
+        count = re.search(r"COUNT=(\d+)", fields.get("rrule", ""))
+        runs = 0
+        runs_file = folder / "runs.json"
+        if runs_file.is_file():
+            runs = json.loads(runs_file.read_text(encoding="utf-8")).get("runs", 0)
+        if count and runs >= int(count.group(1)):
+            continue
+        return folder.name
+    return None
+
+
+def once_rrule(when):
+    """One run at a local date and time (within a month), as Reframe's rrule."""
+    local = datetime.fromtimestamp(when)
+    return f"FREQ=MONTHLY;BYMONTHDAY={local.day};BYHOUR={local.hour};BYMINUTE={local.minute};COUNT=1"
+
+
+def plan(args, quota, reframe_dir, now):
+    providers = {p["id"]: p for p in quota.get("quota", quota).get("providers", [])}
+    me = next((t for t in threads(reframe_dir) if t.get("id") == args.session), None)
+    if me is None:
+        raise SystemExit(f"invoker thread {args.session!r} not found in threads.json")
+    invoker = me["name"]
+    auditor_name = f"{invoker} Auditor"
+    task_name = f"Audit {args.project}"
+
+    seats = {}
+    for quota_id, seat in SEATS.items():
+        ok, weekly, eligible_at, note = seat_status(providers.get(quota_id), now)
+        seats[quota_id] = {**seat, "eligible": ok, "weekly_remaining": weekly,
+                           "eligible_at": eligible_at, "note": note}
+    result = {"invoker": invoker, "auditor_thread": auditor_name, "seats": seats}
+
+    eligible = [k for k, s in seats.items() if s["eligible"]]
+    if not eligible:
+        existing = pending_task(reframe_dir, task_name, args.session)
+        if existing:
+            result.update(decision="pending", reason=f"deferred audit already scheduled (task {existing})", calls=[])
+            return result
+        times = [s["eligible_at"] for s in seats.values() if s["eligible_at"]]
+        when = (min(times) if times else now + 6 * 3600) + 5 * 60
+        prompt = (f"Run the auditor skill for {args.project}: audit everything deployed since the last "
+                  f"audited deployment {args.base}, using its scripts/auditor_plan.py again for the seat. "
+                  f"Fix and ship what it finds in the next deployment, audited normally.")
+        result.update(
+            decision="defer",
+            reason="weekly quota under the floor on both seats" if times else "no current quota reading; recheck",
+            run_at=datetime.fromtimestamp(when).isoformat(timespec="minutes"),
+            calls=[{"tool": "schedule_task", "args": {"name": task_name, "rrule": once_rrule(when), "prompt": prompt}}],
+        )
+        return result
+
+    choice = max(eligible, key=lambda k: seats[k]["weekly_remaining"])
+    seat = seats[choice]
+    brief = Path(args.brief_file).read_text(encoding="utf-8").strip()
+    # "<invoker> Auditor" first, then a project auditor the owner made ("Splunk Voyager Auditor").
+    thread = find_auditor(threads(reframe_dir), seat["provider"], [invoker, args.project])
+    calls = []
+    if thread is None:
+        result["decision"] = "launch"
+        calls.append({"tool": "open_thread", "args": {
+            "name": auditor_name, "provider": seat["provider"], "model": seat["model"],
+            "reasoning_effort": EFFORT, "prompt": brief}})
+    else:
+        result["decision"] = "wake"
+        auditor_name = thread["name"]
+        result["auditor_thread"] = auditor_name
+        if thread.get("model") != seat["model"] or (thread.get("effort") or EFFORT) != EFFORT:
+            calls.append({"tool": "set_thread_model", "args": {
+                "name": auditor_name, "model": seat["model"], "reasoning_effort": EFFORT}})
+        calls.append({"tool": "message_thread", "args": {
+            "name": auditor_name, "provider": seat["provider"], "wake": True,
+            "message": "New audit; earlier audits are closed and their findings do not carry over.\n\n" + brief}})
+        result["thread_status"] = thread.get("status")
+    result.update(reason=f"{seat['label']} has {seat['weekly_remaining']:.0f}% weekly left", calls=calls)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--project", required=True)
+    parser.add_argument("--base", required=True, help="commit of the last audited deployment")
+    parser.add_argument("--brief-file", required=True)
+    parser.add_argument("--quota-file")
+    parser.add_argument("--reframe-dir", default=os.environ.get("REFRAME_USER_DATA"))
+    parser.add_argument("--session", default=os.environ.get("REFRAME_SESSION"))
+    parser.add_argument("--now", type=float, default=None)
+    args = parser.parse_args()
+    if not args.reframe_dir or not args.session:
+        raise SystemExit("needs REFRAME_USER_DATA and REFRAME_SESSION (run inside a Reframe thread) or --reframe-dir/--session")
+    now = args.now if args.now is not None else time.time()
+    result = plan(args, load_quota(args.quota_file), Path(args.reframe_dir), now)
+    json.dump(result, sys.stdout, indent=2)
+    sys.stdout.write("\n")
+
+
+if __name__ == "__main__":
+    main()

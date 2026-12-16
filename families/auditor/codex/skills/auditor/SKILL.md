@@ -3,8 +3,8 @@ name: auditor
 description: Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification and hunts bugs; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.1.0"
-  compatibility: Instruction-only. Needs Reframe threads (open_thread, message_thread, close_thread) and the subscription-quota reading.
+  version: "0.2.0"
+  compatibility: Needs Reframe threads and tasks, Python 3.11+ and LLM Coordinator usage quota.
 ---
 
 # Auditor
@@ -31,45 +31,54 @@ Review discipline adapted from the `sol-loop` skill in t3dotgg/tstack
 - In spec-gated work the audit is the final fresh review (its step 6) when the
   outcome deploys; do not also run the GPT and Gemini reviewer pair.
 
-## Pick the auditor
+## Decide with the script
 
-The owner named these models for this role, so the delegation standard's premium
-rule is satisfied. Read `coordinator-client usage quota` and compare the weekly
-windows:
+Write the brief (below) to a file in your task scratch folder, then run, from this
+skill's folder:
 
-| Auditor | Quota it uses | open_thread |
+```text
+python -B scripts/auditor_plan.py --project <name> --base <last audited sha> --brief-file <brief path>
+```
+
+It reads the quota (`coordinator-client usage quota`) and Reframe's threads and
+tasks, and prints a `decision` with the exact Reframe `calls` to make, in order.
+Make those calls with the given arguments; do not re-decide by hand.
+
+- **launch:** no auditor thread yet; `open_thread` opens `<your thread name> Auditor`.
+- **wake:** an auditor thread exists on the chosen provider (`<your thread name>
+  Auditor`, or `<project> Auditor`, matched ignoring case and spaces); `message_thread` gives it
+  the new audit (after `set_thread_model` if its model or effort drifted).
+- **defer:** quota is low; `schedule_task` runs the audit once at the actual reset
+  date. The deployment goes ahead. Record `Audit deferred to <run_at>: quota` in
+  the release notes or ledger and tell the owner.
+- **pending:** a deferred audit for this project is already scheduled and covers
+  everything since the last audited deployment. The deployment goes ahead.
+
+What the script applies (the owner named these models for this role, so the
+delegation standard's premium rule is satisfied):
+
+| Seat | Quota | Thread |
 |---|---|---|
-| Astra 6.3 | `codex` weekly | provider `openai`, model `gpt-6.3-astra`, `reasoning_effort: high` |
-| Fable | `claude` weekly | provider `claude`, model `fable`, `reasoning_effort: high` |
+| Astra 6.3 | `codex` weekly | provider `openai`, model `gpt-6.3-astra`, effort `high` |
+| Fable | `claude` weekly | provider `claude`, model `fable`, effort `high` |
 
-- Take the one with more weekly quota left. A `stale` or `not_reported` reading is
-  unknown, not full: prefer the provider with a current reading.
-- If `open_thread` does not list the chosen model or refuses it, take the other one
-  and say so.
-- Never `xhigh` or `max`; never a `-fast` variant.
-
-## Low quota: deploy now, audit at the reset
-
-If the better of the two weekly windows has under 25% left (or neither has a
-current reading), skip the audit for now and do not substitute a regular-tier
-model. The deployment goes ahead, and the audit is deferred:
-
-- Schedule one Reframe task (reframe-tasks skill, `schedule_task`) in your own
-  thread for the earlier of the two weekly `resetsAt` times. Its prompt says: run
-  the auditor skill for `<project>` on everything deployed since the last audited
-  deployment `<sha>`, then fix and ship what it finds.
-- If a deferred audit for this project is already scheduled, add nothing: it
-  already covers everything since the last audited deployment.
-- Record `Audit deferred to <reset time>: quota <n>%` in the release notes or
-  ledger, and mention it in the report to the owner.
-- When the task runs, read the quota again and pick the auditor as above. Brief it
-  with every deployment in the range and the acceptance criteria of each. Its
-  findings are fixed and shipped in the next deployment, audited normally.
+- A seat is eligible with 25% or more weekly left and no current short window under
+  10%. The eligible seat with more weekly left wins. `stale` or `not_reported`
+  readings are unknown, never full.
+- No eligible seat: defer to the earliest moment one becomes eligible (its window's
+  `resetsAt`, plus five minutes). Never a regular-tier substitute.
+- Never open a per-deployment thread (`audit-<project>-<sha>`): each seat keeps one
+  persistent thread per invoker. Astra's and Fable's threads
+  share the name and are told apart by provider.
+- If `open_thread` refuses the chosen model, use the other seat if it is eligible,
+  otherwise defer by hand to its reset, and tell the owner.
+- When a deferred task runs, it runs the script again with the range since the
+  last audited deployment and the acceptance criteria of every deployment in it.
+  Its findings are fixed and shipped in the next deployment, audited normally.
 
 ## The brief
 
-Open one thread per deployment, named `audit-<project>-<version or short sha>`.
-Its prompt stands on its own (reframe-threads template) and carries:
+The brief stands on its own (reframe-threads template) and carries:
 
 - **Role:** "You are the pre-deployment auditor. Read-only: no edits, commits,
   pushes, installs or deployments, and no threads or agents of your own."
@@ -124,6 +133,6 @@ A1 [blocker|should|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how
   ships needs at least a follow-up round on that diff.
 - Record one line in the release notes or ledger: `Audited by <model> at <sha>:
   AUTHORIZE (<n> findings fixed, <m> declined)`.
-- Finish the thread per reframe-threads: keep the lessons (a recurring bug class
-  is worth a project note), clean its scratch, then `close_thread` with
-  `action: "delete"`.
+- The auditor thread is persistent: do not delete it. Keep the lessons (a recurring
+  bug class is worth a project note) and clean the audit's scratch, the brief file
+  included.

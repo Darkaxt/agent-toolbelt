@@ -1,35 +1,106 @@
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SKILL_ROOT = REPO_ROOT / "families" / "auditor" / "codex" / "skills" / "auditor"
+SCRIPT = SKILL_ROOT / "scripts" / "auditor_plan.py"
+NOW = 1_800_000_000
+SESSION = "11111111-2222-3333-4444-555555555555"
+
+
+def window(remaining, resets_in_h, minutes=10080):
+    return {"status": "current", "remainingPercent": remaining, "windowMinutes": minutes,
+            "resetsAt": NOW + resets_in_h * 3600}
+
+
+def provider(pid, *windows, state="available"):
+    return {"id": pid, "state": state, "windows": list(windows)}
 
 
 class AuditorSkillTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.text = " ".join((SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8").split())
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.threads = [{"id": SESSION, "name": "Manager", "provider": "claude", "model": "opus", "status": "busy"}]
+        (self.tmp / "brief.md").write_text("Audit brief", encoding="utf-8")
 
-    def test_instruction_only_layout(self):
-        self.assertTrue((SKILL_ROOT / "agents" / "openai.yaml").is_file())
-        self.assertFalse((SKILL_ROOT / "scripts").exists())
-        self.assertIn("name: auditor", self.text)
+    def run_plan(self, codex, claude):
+        (self.tmp / "threads.json").write_text(json.dumps({"threads": self.threads}), encoding="utf-8")
+        (self.tmp / "quota.json").write_text(json.dumps({"quota": {"providers": [codex, claude]}}), encoding="utf-8")
+        out = subprocess.run(
+            [sys.executable, "-B", str(SCRIPT), "--project", "demo", "--base", "abc123",
+             "--brief-file", str(self.tmp / "brief.md"), "--quota-file", str(self.tmp / "quota.json"),
+             "--reframe-dir", str(self.tmp), "--session", SESSION, "--now", str(NOW)],
+            capture_output=True, text=True, check=True)
+        return json.loads(out.stdout)
 
-    def test_owner_rules(self):
-        for phrase in (
-            "`gpt-6.3-astra`",
-            "model `fable`",
-            "`reasoning_effort: high`",
-            "VERDICT: AUTHORIZE | BLOCK",
-            "under 25% left",
-            "earlier of the two weekly `resetsAt` times",
-            "At most two follow-up rounds",
-            "Running out of rounds is never authorization",
-            "do not substitute a regular-tier model",
-        ):
-            self.assertIn(phrase, self.text)
-        self.assertNotIn("/10", self.text)
+    def test_skill_text(self):
+        text = " ".join((SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8").split())
+        for phrase in ("VERDICT: AUTHORIZE | BLOCK", "At most two follow-up rounds",
+                       "Running out of rounds is never authorization", "Never a regular-tier substitute",
+                       "scripts/auditor_plan.py"):
+            self.assertIn(phrase, text)
+        self.assertNotIn("/10", text)
+
+    def test_launch_picks_seat_with_more_weekly_quota(self):
+        result = self.run_plan(provider("codex", window(80, 50)), provider("claude", window(40, 20)))
+        self.assertEqual(result["decision"], "launch")
+        call = result["calls"][0]
+        self.assertEqual(call["tool"], "open_thread")
+        self.assertEqual(call["args"]["name"], "Manager Auditor")
+        self.assertEqual((call["args"]["provider"], call["args"]["model"], call["args"]["reasoning_effort"]),
+                         ("openai", "gpt-6.3-astra", "high"))
+
+    def test_wake_existing_thread_and_fix_drifted_model(self):
+        self.threads.append({"id": "x", "name": "Manager Auditor", "provider": "claude", "model": "opus",
+                             "effort": "high", "status": "idle"})
+        result = self.run_plan(provider("codex", window(20, 50)), provider("claude", window(60, 20)))
+        self.assertEqual(result["decision"], "wake")
+        self.assertEqual([c["tool"] for c in result["calls"]], ["set_thread_model", "message_thread"])
+        self.assertTrue(result["calls"][1]["args"]["wake"])
+        self.assertEqual(result["calls"][1]["args"]["provider"], "claude")
+
+    def test_owner_made_project_auditor_is_reused(self):
+        self.threads.append({"id": "y", "name": "De Mo Auditor", "provider": "openai", "model": "gpt-6.3-astra",
+                             "effort": "high", "status": "idle"})
+        result = self.run_plan(provider("codex", window(80, 50)), provider("claude", window(40, 20)))
+        self.assertEqual(result["decision"], "wake")
+        self.assertEqual([c["tool"] for c in result["calls"]], ["message_thread"])
+        self.assertEqual(result["calls"][0]["args"]["name"], "De Mo Auditor")
+
+    def test_short_window_blocks_a_seat(self):
+        result = self.run_plan(provider("codex", window(90, 50), window(5, 2, minutes=300)),
+                               provider("claude", window(30, 20)))
+        self.assertEqual(result["calls"][0]["args"]["model"], "fable")
+
+    def test_defer_to_earliest_reset_date(self):
+        result = self.run_plan(provider("codex", window(20, 50)), provider("claude", window(10, 20)))
+        self.assertEqual(result["decision"], "defer")
+        call = result["calls"][0]
+        self.assertEqual(call["tool"], "schedule_task")
+        self.assertEqual(call["args"]["name"], "Audit demo")
+        self.assertTrue(call["args"]["rrule"].endswith(";COUNT=1"))
+        from datetime import datetime
+        when = datetime.fromtimestamp(NOW + 20 * 3600 + 300)
+        self.assertIn(f"BYMONTHDAY={when.day};BYHOUR={when.hour};BYMINUTE={when.minute}", call["args"]["rrule"])
+
+    def test_pending_deferral_is_not_duplicated(self):
+        task = self.tmp / "tasks" / "audit-demo"
+        task.mkdir(parents=True)
+        (task / "automation.toml").write_text(
+            f'name = "Audit demo"\nstatus = "ACTIVE"\nrrule = "FREQ=MONTHLY;COUNT=1"\ntarget_thread_id = "{SESSION}"\n',
+            encoding="utf-8")
+        result = self.run_plan(provider("codex", window(20, 50)), provider("claude", window(10, 20)))
+        self.assertEqual(result["decision"], "pending")
+        self.assertEqual(result["calls"], [])
+
+    def test_unknown_quota_is_not_full(self):
+        result = self.run_plan(provider("codex", state="stale"), provider("claude", window(10, 20)))
+        self.assertEqual(result["decision"], "defer")
 
 
 if __name__ == "__main__":
