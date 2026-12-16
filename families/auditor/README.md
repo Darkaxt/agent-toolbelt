@@ -1,0 +1,15 @@
+# Auditor
+
+Instruction-only pre-deployment gate. Before a change ships, one flagship model
+(Astra 6.3 or Fable, whichever has more weekly quota left) audits it at high
+effort in a fresh Reframe thread: it validates the acceptance criteria and hunts
+bugs in the change and in the code it touches, then answers `AUTHORIZE` or
+`BLOCK` with evidenced findings. No scores and no open-ended rounds: at most two
+follow-up rounds on the fixes, then the owner decides. When the better quota is
+under 25%, the deployment proceeds and one audit of everything since the last
+audited deployment is scheduled for the next quota reset.
+
+The canonical cross-agent skill is `codex/skills/auditor`. Install that folder in
+Codex or a Claude-compatible personal skill root.
+
+Review discipline adapted from `sol-loop` in t3dotgg/tstack (https://github.com/t3dotgg/tstack).

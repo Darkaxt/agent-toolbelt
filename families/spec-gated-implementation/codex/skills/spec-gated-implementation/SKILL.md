@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.5.1"
+  version: "0.5.2"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -311,6 +311,8 @@ Before claiming the plan complete:
     ledger's `Ruling:` lines and the Review Focus list, and ask them to check each
     Review Focus line deliberately. Grade findings by their effect on a real user;
     fix required ones as blockers, and send a reason back for any you decline.
+    When the outcome is deployed, the auditor skill's pre-deployment audit is this
+    review: give the auditor the same inputs instead of opening a reviewer pair.
 7. Report implementation evidence and any explicit user-approved specification revisions.
 
 Final completion claims and delivery require this gate. Intermediate commits

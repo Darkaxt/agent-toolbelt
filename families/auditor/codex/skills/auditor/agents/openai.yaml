@@ -1,0 +1,6 @@
+interface:
+  display_name: "Auditor"
+  short_description: "One flagship pre-deployment audit; deploy only on AUTHORIZE."
+  default_prompt: "Use $auditor before deploying: pick Astra 6.3 or Fable by remaining quota, brief it read-only with the diff since the last audited deployment and the acceptance criteria, verify and fix its evidenced findings, and deploy only the exact commit it authorized."
+policy:
+  allow_implicit_invocation: true
