@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.7.0"
+  version: "0.7.1"
   compatibility: Needs Reframe threads and tasks, Python 3.11+ and LLM Coordinator usage quota.
 ---
 
@@ -148,7 +148,8 @@ they outlive its context and the next audit starts from them:
 - It searches the open `audit` issues first: the same defect gets a comment on the
   existing issue, never a duplicate.
 - On later rounds and audits it comments `resolved` or `still open` on the issues it
-  rechecks, and reopens one that was closed without a working fix. It does not
+  rechecks, and reopens one that was closed without a working fix. It leaves the
+  manager's `audit:deferred` relabelling alone and does not count those as blockers. It does not
   reopen one the manager closed as overruled after weighing its rebuttal; it may
   add a comment that it still disagrees.
 - Public repositories: nothing from outside the repository in issue text (local
@@ -163,6 +164,14 @@ the owner asks or when it judges one worthwhile.
 
 - Verify every finding against the code yourself, reproducing it when that is cheap.
   The auditor's confidence alone decides nothing.
+- **You set the severity.** The auditor's label is a proposal: for each confirmed
+  blocker, decide whether it blocks this release or is deferred. Defer one that
+  this change does not introduce or make worse, or whose fix would hold back a
+  release that is otherwise better for the user. To defer, relabel the issue
+  `audit:deferred` (it stays open; create the label if missing) and comment why and which later release fixes
+  it. The open issue is the tracker: it is fixed in that release, and the next
+  audit's brief lists it. Never defer a regression this change introduces, data
+  loss or a security hole.
 - Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
   bug fixed. A pre-existing should that is large may ship in the next release, but
   it is fixed, not just reported. Nits are your call.
@@ -179,7 +188,7 @@ the owner asks or when it judges one worthwhile.
 - **Follow-up rounds** go to the same thread: the fix diff and the finding IDs you
   addressed or declined (issue numbers where filed). The auditor rechecks only those
   findings and the new diff, marks each `resolved` or `still open`, and gives a new
-  verdict. Rounds continue until the remaining blockers are closed; each one costs
+  verdict. Rounds continue until the remaining blockers are closed or deferred; each one costs
   only the fix diff, so there is no round cap and no stop for the owner. A blocker
   you agree with is fixed before deploying, however many rounds it takes.
 - **A finding that keeps coming back.** Still open after two fix attempts: stop
@@ -197,11 +206,13 @@ the owner asks or when it judges one worthwhile.
 
 - Deploy only on AUTHORIZE for the exact commit audited, or when every remaining
   blocker is one you overruled with recorded evidence (or under a quota deferral
-  above). An open `audit:blocker` issue you have not overruled blocks deployment. A later change to what
+  above). An open `audit:blocker` issue you have neither overruled nor relabelled
+  `audit:deferred` blocks deployment. A later change to what
   ships needs at least a follow-up round on that diff.
 - Record one line in the release notes or ledger: `Audited by <model> at <sha>:
   AUTHORIZE (<n> findings fixed, <m> declined)`, or `OVERRULED A3, A5` instead of
-  `AUTHORIZE` when you deployed over remaining blockers.
+  `AUTHORIZE` when you deployed over remaining blockers, and `deferred #n` for each
+  blocker you deferred.
 - The auditor thread is persistent: do not delete it. Keep the lessons (a recurring
   bug class is worth a project note) and clean the audit's scratch, the brief file
   included.

@@ -98,7 +98,8 @@ def issues_text(issues):
     lines = ["Open audit issues (recheck these; comment resolved or still open):"]
     for issue in issues:
         labels = [l.get("name", "") for l in issue.get("labels", [])]
-        level = next((l.split(":", 1)[1] for l in labels if l.startswith("audit:")), "?")
+        levels = [l.split(":", 1)[1] for l in labels if l.startswith("audit:")]
+        level = "deferred" if "deferred" in levels else (levels[0] if levels else "?")
         lines.append(f"- #{issue['number']} [{level}] {issue.get('title', '')}")
     return "\n".join(lines)
 
