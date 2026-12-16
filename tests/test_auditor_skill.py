@@ -55,7 +55,7 @@ class AuditorSkillTests(unittest.TestCase):
         text = " ".join((SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8").split())
         for phrase in ("VERDICT: AUTHORIZE | BLOCK", "At most two follow-up rounds",
                        "Running out of rounds is never authorization", "Never a regular-tier substitute",
-                       "scripts/auditor_plan.py"):
+                       "scripts/auditor_plan.py", "audit:maintenance", "Maintenance findings never block"):
             self.assertIn(phrase, text)
         self.assertNotIn("/10", text)
 
