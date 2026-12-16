@@ -9,6 +9,9 @@ follow-up rounds on the fixes, then the owner decides. When the better quota is
 under 25%, the deployment proceeds and one audit of everything since the last
 audited deployment is scheduled for the next quota reset.
 
+Only manager threads (opened by the owner) deploy; the auditor thread belongs to
+the manager, and other threads hand their verified changes to it.
+
 The canonical cross-agent skill is `codex/skills/auditor`. Install that folder in
 Codex or a Claude-compatible personal skill root.
 
