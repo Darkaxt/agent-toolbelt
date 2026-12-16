@@ -3,8 +3,8 @@ name: auditor
 description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.7.1"
-  compatibility: Needs Reframe threads and tasks, Python 3.11+ and LLM Coordinator usage quota.
+  version: "0.8.0"
+  compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
 # Auditor
@@ -27,8 +27,8 @@ Only manager threads deploy, and the auditor belongs to the manager. A manager i
 thread the owner opened; service threads, workers and reviewers were opened by
 another thread. They never deploy or run this skill: they hand the verified change
 to their manager, with the specification, acceptance criteria, ledger and check
-results the brief needs, and the manager audits and deploys it. The script
-enforces this with `refuse`.
+results the brief needs, and the manager audits and deploys it. request_audit
+refuses any other thread and names its manager.
 
 ## When
 
@@ -44,31 +44,49 @@ enforces this with `refuse`.
 - In spec-gated work the audit is the final fresh review (its step 6) when the
   outcome deploys; do not also run the GPT and Gemini reviewer pair.
 
-## Decide with the script
+## Decide with request_audit
 
-Write the brief (below) to a file in your task scratch folder, then run, from this
-skill's folder:
+Write the brief (below) to a file in your task scratch folder, then call Reframe's
+`request_audit` thread tool (Reframe 0.11.0-claudegpt.225 and later):
 
 ```text
-python -B scripts/auditor_plan.py --project <name> --base <last audited sha> --brief-file <brief path>
+request_audit { project: <name>, head: <sha to ship>, brief_file: <absolute brief path>,
+                repo_dir: <repository folder>, base: <last audited sha, optional> }
 ```
 
-It reads the quota (`coordinator-client usage quota`) and Reframe's threads and
-tasks, and prints a `decision` with the exact Reframe `calls` to make, in order.
-Make those calls with the given arguments; do not re-decide by hand.
+Reframe reads the quota, its threads and tasks, decides, and carries the decision
+out itself. Do not open, message or reconfigure the auditor by hand. The answer
+starts with the decision:
 
-- **launch:** no auditor thread yet; `open_thread` opens `<your thread name> Auditor`.
+- **launch:** no auditor thread yet; Reframe opened `<your thread name> Auditor`
+  with the brief.
 - **wake:** an auditor thread exists on the chosen provider (`<your thread name>
-  Auditor`, or `<project> Auditor`, matched ignoring case and spaces); `message_thread` gives it
-  the new audit (after `set_thread_model` if its model or effort drifted).
-- **defer:** quota is low; `schedule_task` runs the audit once at the actual reset
+  Auditor`, or `<project> Auditor`, matched ignoring case and spaces); Reframe gave it
+  the brief, by thread id.
+- **model:** the auditor runs on another model or effort. Reframe asked for the
+  change and sends nothing else; call `request_audit` again once Reframe's message
+  says it was applied. If the change is refused, ask the owner to change it.
+- **defer:** quota is low; Reframe scheduled the audit once at the actual reset
   date. The deployment goes ahead. Record `Audit deferred to <run_at>: quota` in
   the release notes or ledger and tell the owner.
-- **refuse:** you are not a manager; hand the change to the `manager` it names.
 - **pending:** a deferred audit for this project is already scheduled and covers
   everything since the last audited deployment. The deployment goes ahead.
+- A tool error that names your manager means you are not a manager: hand the
+  change to it.
 
-What the script applies (the owner named these models for this role, so the
+`base` defaults to the last commit an auditor authorized for this project and
+manager. With `repo_dir`, the open `audit` issues are appended to the brief. Each
+request has an id, which the brief's last lines give the auditor; its verdict line
+names it, and Reframe records the verdict in its audit ledger.
+`request_audit { project, status: true }` reports the last request, its verdict and
+the last authorized commit.
+
+Without the tool (Reframe before .225), run `python -B scripts/auditor_plan.py
+--project <name> --base <last audited sha> --brief-file <brief path>` from this
+skill's folder and make the Reframe `calls` it prints, in order, with the given
+arguments.
+
+What Reframe applies (the owner named these models for this role, so the
 delegation standard's premium rule is satisfied):
 
 | Seat | Quota | Thread |
@@ -85,9 +103,9 @@ delegation standard's premium rule is satisfied):
   persistent auditor thread per manager. Only an auditor the owner made or this
   manager opened is reused, never another manager's. Astra's and Fable's threads
   share the name and are told apart by provider.
-- If `open_thread` refuses the chosen model, use the other seat if it is eligible,
+- If Reframe reports that opening the auditor on the chosen model failed, use the other seat if it is eligible,
   otherwise defer by hand to its reset, and tell the owner.
-- When a deferred task runs, it runs the script again with the range since the
+- When a deferred task runs, it calls `request_audit` again with the range since the
   last audited deployment and the acceptance criteria of every deployment in it.
   Its findings are fixed and shipped in the next deployment, audited normally.
 
@@ -103,8 +121,8 @@ The brief stands on its own (reframe-threads template) and carries:
 - **Intent:** the specification or request, its acceptance criteria, and for
   spec-gated work the ledger's `Ruling:` lines and the Review Focus list.
 - **Checks already run** with their results, so it does not repeat them.
-- **Still open:** the script appends the repository's open `audit` issues (pass
-  `--repo-dir`), so the auditor rechecks those instead of re-auditing old code. In
+- **Still open:** Reframe appends the repository's open `audit` issues (pass
+  `repo_dir`), so the auditor rechecks those instead of re-auditing old code. In
   a project without GitHub, list the open findings from your ledger instead.
 - **Out of scope:** what this deployment deliberately does not change.
 - **Allowed:** reading anything in the repository; running the project's existing
@@ -126,7 +144,7 @@ The brief stands on its own (reframe-threads template) and carries:
 - **Reply format**, exactly:
 
 ```text
-VERDICT: AUTHORIZE | BLOCK
+VERDICT: AUTHORIZE | BLOCK at <commit reviewed> for <request id>
 Criteria: R1 met - <evidence>; R2 unverified - <why>; ...
 A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
 ```
