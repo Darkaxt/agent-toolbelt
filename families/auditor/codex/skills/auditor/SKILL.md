@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification and hunts bugs; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   compatibility: Needs Reframe threads and tasks, Python 3.11+ and LLM Coordinator usage quota.
 ---
 
@@ -95,15 +95,17 @@ delegation standard's premium rule is satisfied):
 
 The brief stands on its own (reframe-threads template) and carries:
 
-- **Role:** "You are the pre-deployment auditor. Read-only: no edits, commits,
-  pushes, installs or deployments, and no threads or agents of your own."
+- **Role:** "You are the pre-deployment auditor. Read-only for code: no edits,
+  commits, pushes, installs or deployments, and no threads or agents of your own.
+  Your one write is GitHub issues and comments for your findings."
 - **Where:** the absolute repository path, the base commit (last audited deployment)
   and the head commit or worktree to ship, and the deployment target.
 - **Intent:** the specification or request, its acceptance criteria, and for
   spec-gated work the ledger's `Ruling:` lines and the Review Focus list.
 - **Checks already run** with their results, so it does not repeat them.
-- **Still open:** earlier findings that were declined or left for a later release,
-  by ID, so it rechecks those instead of re-auditing old code.
+- **Still open:** the script appends the repository's open `audit` issues (pass
+  `--repo-dir`), so the auditor rechecks those instead of re-auditing old code. In
+  a project without GitHub, list the open findings from your ledger instead.
 - **Out of scope:** what this deployment deliberately does not change.
 - **Allowed:** reading anything in the repository; running the project's existing
   tests and read-only commands through its gates; a throwaway reproduction under
@@ -127,6 +129,27 @@ A1 [blocker|should|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how
   BLOCK when any blocker is open or a criterion is not met. Every finding cites a
   file and line and how it fails; a finding without evidence is a nit at most.
 
+## Issues
+
+When the repository has a GitHub remote, the auditor files its findings there, so
+they outlive its context and the next audit starts from them:
+
+- One issue per blocker or should, labelled `audit` and `audit:blocker` or
+  `audit:should` (it creates the labels if missing). The body holds the severity,
+  new or pre-existing, file and line, evidence, the smallest fix and the audited
+  range `<base>..<head>`. Nits stay in the report.
+- It searches the open `audit` issues first: the same defect gets a comment on the
+  existing issue, never a duplicate.
+- On later rounds and audits it comments `resolved` or `still open` on the issues it
+  rechecks, and reopens one that was closed without a working fix.
+- Public repositories: nothing from outside the repository in issue text (local
+  paths, host names, other projects, credentials).
+- The verdict names each finding's issue number. Without a GitHub remote the
+  findings stay in the verdict and the manager keeps them in its ledger.
+
+The `audit` labels are the auditor's. The manager still opens its own issues when
+the owner asks or when it judges one worthwhile.
+
 ## Acting on the verdict
 
 - Verify every finding against the code yourself, reproducing it when that is cheap.
@@ -134,11 +157,13 @@ A1 [blocker|should|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how
 - Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
   bug fixed. A pre-existing should that is large may ship in the next release, but
   it is fixed, not just reported. Nits are your call.
-- Decline a finding only with a stated reason sent back to the auditor.
+- Every audit issue ends one of two ways: closed by the commit that fixes it
+  (`Fixes #n`), or closed with a comment giving the evidence that it is not a bug,
+  also sent to the auditor. Never close one silently or because it is old.
 - If fixing the findings starts growing the change well beyond what was asked,
   stop and tell the owner instead of shipping a bigger change.
 - **Follow-up rounds** go to the same thread: the fix diff and the finding IDs you
-  addressed or declined. The auditor rechecks only those findings and the new
+  addressed or declined (issue numbers where filed). The auditor rechecks only those findings and the new
   diff, marks each `resolved` or `still open`, and gives a new verdict. At most two
   follow-up rounds. Still BLOCK after the third verdict: stop and give the owner
   the open blockers. Running out of rounds is never authorization.
@@ -146,7 +171,7 @@ A1 [blocker|should|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how
 ## Deploy and finish
 
 - Deploy only on AUTHORIZE for the exact commit audited (or under a quota deferral
-  above). A later change to what
+  above). An open `audit:blocker` issue blocks deployment. A later change to what
   ships needs at least a follow-up round on that diff.
 - Record one line in the release notes or ledger: `Audited by <model> at <sha>:
   AUTHORIZE (<n> findings fixed, <m> declined)`.
