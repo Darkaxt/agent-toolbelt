@@ -3,16 +3,20 @@ name: auditor
 description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification and hunts bugs; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   compatibility: Needs Reframe threads and tasks, Python 3.11+ and LLM Coordinator usage quota.
 ---
 
 # Auditor
 
-One flagship model, fresh context, high effort, reads the change that is about to
-ship and answers one question: may this deploy? It validates the feature against
-what was asked and looks for bugs in the change and in the code it touches. No
-council, no scores, no rounds chasing a number.
+One flagship model at high effort reads the change that is about to ship and
+answers one question: may this deploy? It validates the feature against what was
+asked and looks for bugs in the change and in the code it touches. No council, no
+scores, no rounds chasing a number.
+
+The auditor is one persistent thread per manager and seat, so it remembers what it
+already cleared: each audit covers only what changed since the last audited
+deployment and the code that change touches, never the whole codebase again.
 
 Review discipline adapted from the `sol-loop` skill in t3dotgg/tstack
 (https://github.com/t3dotgg/tstack).
@@ -98,6 +102,8 @@ The brief stands on its own (reframe-threads template) and carries:
 - **Intent:** the specification or request, its acceptance criteria, and for
   spec-gated work the ledger's `Ruling:` lines and the Review Focus list.
 - **Checks already run** with their results, so it does not repeat them.
+- **Still open:** earlier findings that were declined or left for a later release,
+  by ID, so it rechecks those instead of re-auditing old code.
 - **Out of scope:** what this deployment deliberately does not change.
 - **Allowed:** reading anything in the repository; running the project's existing
   tests and read-only commands through its gates; a throwaway reproduction under
