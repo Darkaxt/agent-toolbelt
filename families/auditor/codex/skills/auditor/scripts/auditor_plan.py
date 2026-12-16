@@ -14,7 +14,10 @@ refuse: the caller is not a manager; hand the change to the named manager.
 
 Usage:
   python -B auditor_plan.py --project NAME --base SHA --brief-file PATH
-         [--quota-file PATH] [--reframe-dir PATH] [--session ID] [--now UNIX]
+         [--repo-dir PATH] [--quota-file PATH] [--reframe-dir PATH] [--session ID] [--now UNIX]
+
+--repo-dir appends the repository's open GitHub issues labelled "audit" to the
+brief (through the gh CLI), so the auditor rechecks them.
 """
 import argparse
 import json
@@ -68,6 +71,36 @@ def seat_status(provider, now):
         known = [r for r in blocked_until if r]
         return False, weekly[0], (max(known) if known else None), "below floor"
     return True, weekly[0], now, "ok"
+
+
+def open_audit_issues(repo_dir, issues_file):
+    """Open issues labelled audit, or (None, reason) when they cannot be read."""
+    if issues_file:
+        return json.loads(Path(issues_file).read_text(encoding="utf-8")), None
+    if not repo_dir:
+        return None, "no --repo-dir"
+    try:
+        out = subprocess.run(
+            ["gh", "issue", "list", "--label", "audit", "--state", "open", "--limit", "200",
+             "--json", "number,title,labels"],
+            cwd=repo_dir, capture_output=True, text=True, timeout=60,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return None, f"gh unavailable: {error}"
+    if out.returncode != 0:
+        return None, (out.stderr.strip().splitlines() or ["gh failed"])[-1]
+    return json.loads(out.stdout or "[]"), None
+
+
+def issues_text(issues):
+    if not issues:
+        return "Open audit issues: none."
+    lines = ["Open audit issues (recheck these; comment resolved or still open):"]
+    for issue in issues:
+        labels = [l.get("name", "") for l in issue.get("labels", [])]
+        level = next((l.split(":", 1)[1] for l in labels if l.startswith("audit:")), "?")
+        lines.append(f"- #{issue['number']} [{level}] {issue.get('title', '')}")
+    return "\n".join(lines)
 
 
 def threads(reframe_dir):
@@ -180,6 +213,12 @@ def plan(args, quota, reframe_dir, now):
     choice = max(eligible, key=lambda k: seats[k]["weekly_remaining"])
     seat = seats[choice]
     brief = Path(args.brief_file).read_text(encoding="utf-8").strip()
+    issues, issues_note = open_audit_issues(args.repo_dir, args.issues_file)
+    if issues is not None:
+        brief += "\n\n" + issues_text(issues)
+        result["open_audit_issues"] = [i["number"] for i in issues]
+    else:
+        result["open_audit_issues"] = f"not read: {issues_note}"
     # "<invoker> Auditor" first, then a project auditor the owner made ("Splunk Voyager Auditor").
     thread = find_auditor(threads(reframe_dir), seat["provider"], [invoker, args.project], args.session)
     calls = []
@@ -214,6 +253,8 @@ def main():
     parser.add_argument("--project", required=True)
     parser.add_argument("--base", required=True, help="commit of the last audited deployment")
     parser.add_argument("--brief-file", required=True)
+    parser.add_argument("--repo-dir", help="repository whose open audit issues go into the brief")
+    parser.add_argument("--issues-file", help=argparse.SUPPRESS)
     parser.add_argument("--quota-file")
     parser.add_argument("--reframe-dir", default=os.environ.get("REFRAME_USER_DATA"))
     parser.add_argument("--session", default=os.environ.get("REFRAME_SESSION"))

@@ -28,15 +28,28 @@ class AuditorSkillTests(unittest.TestCase):
         self.threads = [{"id": SESSION, "name": "Manager", "provider": "claude", "model": "opus", "status": "busy"}]
         (self.tmp / "brief.md").write_text("Audit brief", encoding="utf-8")
 
-    def run_plan(self, codex, claude, session=SESSION):
+    def run_plan(self, codex, claude, session=SESSION, issues=None):
         (self.tmp / "threads.json").write_text(json.dumps({"threads": self.threads}), encoding="utf-8")
         (self.tmp / "quota.json").write_text(json.dumps({"quota": {"providers": [codex, claude]}}), encoding="utf-8")
         out = subprocess.run(
             [sys.executable, "-B", str(SCRIPT), "--project", "demo", "--base", "abc123",
              "--brief-file", str(self.tmp / "brief.md"), "--quota-file", str(self.tmp / "quota.json"),
-             "--reframe-dir", str(self.tmp), "--session", session, "--now", str(NOW)],
+             "--reframe-dir", str(self.tmp), "--session", session, "--now", str(NOW)]
+            + (["--issues-file", str(self.write_issues(issues))] if issues is not None else []),
             capture_output=True, text=True, check=True)
         return json.loads(out.stdout)
+
+    def write_issues(self, issues):
+        path = self.tmp / "issues.json"
+        path.write_text(json.dumps(issues), encoding="utf-8")
+        return path
+
+    def test_open_audit_issues_go_into_the_brief(self):
+        issues = [{"number": 7, "title": "Crash on empty input",
+                   "labels": [{"name": "audit"}, {"name": "audit:blocker"}]}]
+        result = self.run_plan(provider("codex", window(80, 50)), provider("claude", window(40, 20)), issues=issues)
+        self.assertEqual(result["open_audit_issues"], [7])
+        self.assertIn("#7 [blocker] Crash on empty input", result["calls"][0]["args"]["prompt"])
 
     def test_skill_text(self):
         text = " ".join((SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8").split())
