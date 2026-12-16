@@ -96,7 +96,7 @@ class CraftSkillTests(unittest.TestCase):
 
     def test_clean_room_and_legal(self):
         text = _text("references/legal.md").lower()
-        for phrase in ("on by default", "interface facts", "stays at study", "not legal advice", "partial", "vendor manifest"):
+        for phrase in ("no legal analysis", "interface facts", "acknowledge the source once per module", "`legal_cleared` is `true`"):
             self.assertIn(phrase, text)
 
     def test_runtime_only_in_gates(self):

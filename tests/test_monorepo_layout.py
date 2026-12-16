@@ -144,6 +144,10 @@ EXPECTED_FAMILIES = {
         "runtime": False,
         "has_claude": False,
     },
+    "auditor": {
+        "runtime": False,
+        "has_claude": False,
+    },
 }
 
 

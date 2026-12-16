@@ -111,8 +111,8 @@ class SpecGatedImplementationSkillTests(unittest.TestCase):
 
     def test_whole_scope_source_readiness_precedes_compilation(self):
         for requirement in ("all required source changes and integration",
-                            "not merely one helper, feature or stage",
-                            "source-stage criteria", "named integrated-validation stage",
+                            "not merely one helper, component or partial feature",
+                            "source-stage criteria", "each stage ends with its build and validation",
                             "do not silently waive an existing criterion"):
             self.assertIn(requirement, self.skill_text_lower)
 
