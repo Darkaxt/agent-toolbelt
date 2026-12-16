@@ -3,13 +3,14 @@
 Reads the subscription quota (LLM Coordinator `usage quota` JSON) and Reframe's
 threads.json and tasks folder. Prints one JSON object:
 
-  decision  launch | wake | defer | pending
+  decision  launch | wake | defer | pending | refuse
   calls     Reframe MCP calls to make, in order, as {"tool": ..., "args": {...}}
 
 launch: no "<invoker> Auditor" thread exists on the chosen provider; open it.
 wake:   it exists; message it the brief (and fix its model first if it drifted).
 defer:  quota is low; schedule one audit at the actual reset date.
 pending: a deferred audit for this project is already scheduled; nothing to do.
+refuse: the caller is not a manager; hand the change to the named manager.
 
 Usage:
   python -B auditor_plan.py --project NAME --base SHA --brief-file PATH
@@ -79,14 +80,28 @@ def squash(text):
     return re.sub(r"[^a-z0-9]+", "", text.lower())
 
 
-def find_auditor(all_threads, provider, names):
-    """The persistent auditor thread on this provider, matched ignoring case and spacing."""
+def find_auditor(all_threads, provider, names, manager_id):
+    """The manager's persistent auditor on this provider, matched ignoring case and spacing.
+
+    Only an auditor the owner made or this manager opened counts.
+    """
     wanted = [squash(n) + "auditor" for n in names]
     for key in wanted:
         for thread in all_threads:
-            if thread.get("provider") == provider and squash(thread.get("name", "")) == key:
+            if (thread.get("provider") == provider and squash(thread.get("name", "")) == key
+                    and thread.get("openedBy") in (None, "", manager_id)):
                 return thread
     return None
+
+
+def root_manager(all_threads, thread):
+    """Walk openedBy up to the thread the owner opened: the manager."""
+    by_id = {t.get("id"): t for t in all_threads}
+    seen = set()
+    while thread.get("openedBy") and thread["openedBy"] in by_id and thread["id"] not in seen:
+        seen.add(thread["id"])
+        thread = by_id[thread["openedBy"]]
+    return thread
 
 
 def pending_task(reframe_dir, task_name, session):
@@ -127,6 +142,12 @@ def plan(args, quota, reframe_dir, now):
     if me is None:
         raise SystemExit(f"invoker thread {args.session!r} not found in threads.json")
     invoker = me["name"]
+    if me.get("openedBy"):
+        manager = root_manager(threads(reframe_dir), me)
+        return {"invoker": invoker, "decision": "refuse", "calls": [],
+                "manager": manager.get("name"),
+                "reason": ("only manager threads (opened by the owner) deploy and run the audit; "
+                           f"hand the verified change to {manager.get('name')!r} instead")}
     auditor_name = f"{invoker} Auditor"
     task_name = f"Audit {args.project}"
 
@@ -160,7 +181,7 @@ def plan(args, quota, reframe_dir, now):
     seat = seats[choice]
     brief = Path(args.brief_file).read_text(encoding="utf-8").strip()
     # "<invoker> Auditor" first, then a project auditor the owner made ("Splunk Voyager Auditor").
-    thread = find_auditor(threads(reframe_dir), seat["provider"], [invoker, args.project])
+    thread = find_auditor(threads(reframe_dir), seat["provider"], [invoker, args.project], args.session)
     calls = []
     if thread is None:
         result["decision"] = "launch"

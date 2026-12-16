@@ -28,13 +28,13 @@ class AuditorSkillTests(unittest.TestCase):
         self.threads = [{"id": SESSION, "name": "Manager", "provider": "claude", "model": "opus", "status": "busy"}]
         (self.tmp / "brief.md").write_text("Audit brief", encoding="utf-8")
 
-    def run_plan(self, codex, claude):
+    def run_plan(self, codex, claude, session=SESSION):
         (self.tmp / "threads.json").write_text(json.dumps({"threads": self.threads}), encoding="utf-8")
         (self.tmp / "quota.json").write_text(json.dumps({"quota": {"providers": [codex, claude]}}), encoding="utf-8")
         out = subprocess.run(
             [sys.executable, "-B", str(SCRIPT), "--project", "demo", "--base", "abc123",
              "--brief-file", str(self.tmp / "brief.md"), "--quota-file", str(self.tmp / "quota.json"),
-             "--reframe-dir", str(self.tmp), "--session", SESSION, "--now", str(NOW)],
+             "--reframe-dir", str(self.tmp), "--session", session, "--now", str(NOW)],
             capture_output=True, text=True, check=True)
         return json.loads(out.stdout)
 
@@ -71,6 +71,23 @@ class AuditorSkillTests(unittest.TestCase):
         self.assertEqual(result["decision"], "wake")
         self.assertEqual([c["tool"] for c in result["calls"]], ["message_thread"])
         self.assertEqual(result["calls"][0]["args"]["name"], "De Mo Auditor")
+
+    def test_service_thread_is_refused_and_pointed_to_its_manager(self):
+        self.threads.append({"id": "svc", "name": "Backend", "provider": "claude", "openedBy": SESSION})
+        self.threads.append({"id": "wrk", "name": "Worker", "provider": "openai", "openedBy": "svc"})
+        (self.tmp / "threads.json").write_text(json.dumps({"threads": self.threads}), encoding="utf-8")
+        result = self.run_plan(provider("codex", window(80, 50)), provider("claude", window(40, 20)), session="wrk")
+        self.assertEqual(result["decision"], "refuse")
+        self.assertEqual(result["manager"], "Manager")
+        self.assertEqual(result["calls"], [])
+
+    def test_another_managers_auditor_is_not_reused(self):
+        self.threads.append({"id": "other", "name": "Other"})
+        self.threads.append({"id": "z", "name": "Demo Auditor", "provider": "openai", "model": "gpt-6.3-astra",
+                             "effort": "high", "openedBy": "other"})
+        result = self.run_plan(provider("codex", window(80, 50)), provider("claude", window(40, 20)))
+        self.assertEqual(result["decision"], "launch")
+        self.assertEqual(result["calls"][0]["args"]["name"], "Manager Auditor")
 
     def test_short_window_blocks_a_seat(self):
         result = self.run_plan(provider("codex", window(90, 50), window(5, 2, minutes=300)),

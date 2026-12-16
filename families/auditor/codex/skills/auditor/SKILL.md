@@ -1,9 +1,9 @@
 ---
 name: auditor
-description: Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification and hunts bugs; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
+description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification and hunts bugs; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   compatibility: Needs Reframe threads and tasks, Python 3.11+ and LLM Coordinator usage quota.
 ---
 
@@ -16,6 +16,15 @@ council, no scores, no rounds chasing a number.
 
 Review discipline adapted from the `sol-loop` skill in t3dotgg/tstack
 (https://github.com/t3dotgg/tstack).
+
+## Who
+
+Only manager threads deploy, and the auditor belongs to the manager. A manager is a
+thread the owner opened; service threads, workers and reviewers were opened by
+another thread. They never deploy or run this skill: they hand the verified change
+to their manager, with the specification, acceptance criteria, ledger and check
+results the brief needs, and the manager audits and deploys it. The script
+enforces this with `refuse`.
 
 ## When
 
@@ -51,6 +60,7 @@ Make those calls with the given arguments; do not re-decide by hand.
 - **defer:** quota is low; `schedule_task` runs the audit once at the actual reset
   date. The deployment goes ahead. Record `Audit deferred to <run_at>: quota` in
   the release notes or ledger and tell the owner.
+- **refuse:** you are not a manager; hand the change to the `manager` it names.
 - **pending:** a deferred audit for this project is already scheduled and covers
   everything since the last audited deployment. The deployment goes ahead.
 
@@ -68,7 +78,8 @@ delegation standard's premium rule is satisfied):
 - No eligible seat: defer to the earliest moment one becomes eligible (its window's
   `resetsAt`, plus five minutes). Never a regular-tier substitute.
 - Never open a per-deployment thread (`audit-<project>-<sha>`): each seat keeps one
-  persistent thread per invoker. Astra's and Fable's threads
+  persistent auditor thread per manager. Only an auditor the owner made or this
+  manager opened is reused, never another manager's. Astra's and Fable's threads
   share the name and are told apart by provider.
 - If `open_thread` refuses the chosen model, use the other seat if it is eligible,
   otherwise defer by hand to its reset, and tell the owner.
