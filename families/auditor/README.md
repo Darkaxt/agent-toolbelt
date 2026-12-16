@@ -7,7 +7,9 @@ bugs and maintenance debt in the change and in the code it touches, then answers
 `BLOCK` with evidenced findings. No scores. Follow-up rounds recheck only the fixes and
 continue until the blockers close; on a finding the manager judges wrong after
 evidence on both sides, the manager's ruling stands and is reported, so the
-owner is never asked to settle an audit. When the better quota is
+owner is never asked to settle an audit. The manager also decides
+whether a confirmed blocker holds this release or is deferred: a deferred one
+stays open as `audit:deferred`, and the tracker keeps it until it is fixed. When the better quota is
 under 25%, the deployment proceeds and one audit of everything since the last
 audited deployment is scheduled for the next quota reset.
 

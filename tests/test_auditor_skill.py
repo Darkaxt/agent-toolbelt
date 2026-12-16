@@ -51,10 +51,15 @@ class AuditorSkillTests(unittest.TestCase):
         self.assertEqual(result["open_audit_issues"], [7])
         self.assertIn("#7 [blocker] Crash on empty input", result["calls"][0]["args"]["prompt"])
 
+    def test_deferred_label_wins_in_brief(self):
+        issues = [{"number": 9, "title": "Slow scan", "labels": [{"name": "audit"}, {"name": "audit:blocker"}, {"name": "audit:deferred"}]}]
+        result = self.run_plan(provider("codex", window(80, 50)), provider("claude", window(40, 20)), issues=issues)
+        self.assertIn("#9 [deferred] Slow scan", result["calls"][0]["args"]["prompt"])
+
     def test_skill_text(self):
         text = " ".join((SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8").split())
         for phrase in ("VERDICT: AUTHORIZE | BLOCK", "no round cap and no stop for the owner",
-                       "after that your ruling stands", "Never a regular-tier substitute",
+                       "after that your ruling stands", "audit:deferred", "Never a regular-tier substitute",
                        "scripts/auditor_plan.py", "audit:maintenance", "Maintenance findings never block"):
             self.assertIn(phrase, text)
         self.assertNotIn("/10", text)
