@@ -62,6 +62,8 @@ class AuditorSkillTests(unittest.TestCase):
         self.assertEqual(result["decision"], "wake")
         self.assertEqual([c["tool"] for c in result["calls"]], ["set_thread_model", "message_thread"])
         self.assertTrue(result["calls"][1]["args"]["wake"])
+        self.assertIn("do not re-audit unchanged code", result["calls"][1]["args"]["message"])
+        self.assertIn("abc123", result["calls"][1]["args"]["message"])
         self.assertEqual(result["calls"][1]["args"]["provider"], "claude")
 
     def test_owner_made_project_auditor_is_reused(self):

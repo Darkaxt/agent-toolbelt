@@ -187,7 +187,9 @@ def plan(args, quota, reframe_dir, now):
         result["decision"] = "launch"
         calls.append({"tool": "open_thread", "args": {
             "name": auditor_name, "provider": seat["provider"], "model": seat["model"],
-            "reasoning_effort": EFFORT, "prompt": brief}})
+            "reasoning_effort": EFFORT, "prompt": (
+                f"You are {invoker}'s persistent pre-deployment auditor. Later audits arrive as messages "
+                "and cover only what changed since the previous audited deployment.\n\n" + brief)}})
     else:
         result["decision"] = "wake"
         auditor_name = thread["name"]
@@ -197,7 +199,11 @@ def plan(args, quota, reframe_dir, now):
                 "name": auditor_name, "model": seat["model"], "reasoning_effort": EFFORT}})
         calls.append({"tool": "message_thread", "args": {
             "name": auditor_name, "provider": seat["provider"], "wake": True,
-            "message": "New audit; earlier audits are closed and their findings do not carry over.\n\n" + brief}})
+            "message": (
+                f"Next audit. Everything up to {args.base} was already audited (by you, or by the "
+                "auditor on the other seat): do not re-audit unchanged code. Audit what changed since "
+                f"{args.base} and the code it touches or depends on, and recheck the findings the brief "
+                "lists as still open.\n\n" + brief)}})
         result["thread_status"] = thread.get("status")
     result.update(reason=f"{seat['label']} has {seat['weekly_remaining']:.0f}% weekly left", calls=calls)
     return result
