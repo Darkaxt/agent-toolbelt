@@ -1,9 +1,9 @@
 ---
 name: auditor
-description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification and hunts bugs; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
+description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
   compatibility: Needs Reframe threads and tasks, Python 3.11+ and LLM Coordinator usage quota.
 ---
 
@@ -11,8 +11,8 @@ metadata:
 
 One flagship model at high effort reads the change that is about to ship and
 answers one question: may this deploy? It validates the feature against what was
-asked and looks for bugs in the change and in the code it touches. No council, no
-scores, no rounds chasing a number.
+asked, looks for bugs in the change and in the code it touches, and flags the
+maintenance debt it finds there. No council, no scores, no rounds chasing a number.
 
 The auditor is one persistent thread per manager and seat, so it remembers what it
 already cleared: each audit covers only what changed since the last audited
@@ -116,26 +116,33 @@ The brief stands on its own (reframe-threads template) and carries:
   3. Find bugs in code the change calls, replaces or depends on that will bite once
      this ships, including pre-existing ones.
   4. Check each Review Focus line deliberately.
-  Not style, not refactoring wishes. Ask for a test only by naming the realistic
-  regression it catches and why the existing checks miss it.
+  5. Flag maintenance debt in the changed code and the code it touches: duplicated
+     logic, dead or obsolete paths, stacked workarounds, state owned in two places,
+     complexity that already makes the next change harder. At most five per audit,
+     most valuable first, each naming the concrete burden.
+  Not style or taste: a maintenance finding cites the code and what it costs, not
+  a preference for cleaner-looking code. Ask for a test only by naming the
+  realistic regression it catches and why the existing checks miss it.
 - **Reply format**, exactly:
 
 ```text
 VERDICT: AUTHORIZE | BLOCK
 Criteria: R1 met - <evidence>; R2 unverified - <why>; ...
-A1 [blocker|should|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
+A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
 ```
 
   BLOCK when any blocker is open or a criterion is not met. Every finding cites a
-  file and line and how it fails; a finding without evidence is a nit at most.
+  file and line and how it fails (for maintenance: what it costs); a finding
+  without evidence is a nit at most. Maintenance findings never block.
 
 ## Issues
 
 When the repository has a GitHub remote, the auditor files its findings there, so
 they outlive its context and the next audit starts from them:
 
-- One issue per blocker or should, labelled `audit` and `audit:blocker` or
-  `audit:should` (it creates the labels if missing). The body holds the severity,
+- One issue per blocker, should or maintenance finding, labelled `audit` and
+  `audit:blocker`, `audit:should` or `audit:maintenance` (it creates the labels if
+  missing). The body holds the severity,
   new or pre-existing, file and line, evidence, the smallest fix and the audited
   range `<base>..<head>`. Nits stay in the report.
 - It searches the open `audit` issues first: the same defect gets a comment on the
@@ -157,6 +164,10 @@ the owner asks or when it judges one worthwhile.
 - Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
   bug fixed. A pre-existing should that is large may ship in the next release, but
   it is fixed, not just reported. Nits are your call.
+- Maintenance issues do not hold the release. Address them in a later one: batch
+  related ones into a refactoring change (in spec-gated work, a consolidation stage
+  when the stage-closure assessment agrees), and close each by that commit or with
+  the evidence that it is not worth the change.
 - Every audit issue ends one of two ways: closed by the commit that fixes it
   (`Fixes #n`), or closed with a comment giving the evidence that it is not a bug,
   also sent to the auditor. Never close one silently or because it is old.
