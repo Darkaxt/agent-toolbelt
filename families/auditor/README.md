@@ -4,8 +4,10 @@ Instruction-only pre-deployment gate. Before a change ships, one flagship model
 (Astra 6.3 or Fable, whichever has more weekly quota left) audits it at high
 effort in the manager's persistent auditor thread: it validates the acceptance criteria and hunts
 bugs and maintenance debt in the change and in the code it touches, then answers `AUTHORIZE` or
-`BLOCK` with evidenced findings. No scores and no open-ended rounds: at most two
-follow-up rounds on the fixes, then the owner decides. When the better quota is
+`BLOCK` with evidenced findings. No scores. Follow-up rounds recheck only the fixes and
+continue until the blockers close; on a finding the manager judges wrong after
+evidence on both sides, the manager's ruling stands and is reported, so the
+owner is never asked to settle an audit. When the better quota is
 under 25%, the deployment proceeds and one audit of everything since the last
 audited deployment is scheduled for the next quota reset.
 
