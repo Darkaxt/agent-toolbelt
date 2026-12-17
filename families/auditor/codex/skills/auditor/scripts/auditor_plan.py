@@ -68,6 +68,11 @@ def seat_status(provider, now):
     if weekly is None:
         return False, None, None, "weekly window not reported"
     if blocked_until:
+        # Owner rule: below the floors a seat stays eligible while its provider
+        # reports rate-limit reset credits; the owner resets the limits, nothing
+        # here spends a credit.
+        if (provider.get("resetCredits") or 0) > 0:
+            return True, weekly[0], now, "below floor; reset credits available"
         known = [r for r in blocked_until if r]
         return False, weekly[0], (max(known) if known else None), "below floor"
     return True, weekly[0], now, "ok"
