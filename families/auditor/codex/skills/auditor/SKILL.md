@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.8.0"
+  version: "0.8.1"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -95,7 +95,10 @@ delegation standard's premium rule is satisfied):
 | Fable | `claude` weekly | provider `claude`, model `fable`, effort `high` |
 
 - A seat is eligible with 25% or more weekly left and no current short window under
-  10%. The eligible seat with more weekly left wins. `stale` or `not_reported`
+  10%, or, below those floors, while its provider reports rate-limit reset credits
+  (`resetCredits`, Codex only): the owner can reset the limits when they run out.
+  Reframe never spends a credit (0.11.0-claudegpt.230 on). The eligible seat with
+  more weekly left wins. `stale` or `not_reported`
   readings are unknown, never full.
 - No eligible seat: defer to the earliest moment one becomes eligible (its window's
   `resetsAt`, plus five minutes). Never a regular-tier substitute.
@@ -115,7 +118,8 @@ The brief stands on its own (reframe-threads template) and carries:
 
 - **Role:** "You are the pre-deployment auditor. Read-only for code: no edits,
   commits, pushes, installs or deployments, and no threads or agents of your own.
-  Your one write is GitHub issues and comments for your findings."
+  Your one write is GitHub issues and comments for your findings (enable the
+  repository's Issues first if they are disabled)."
 - **Where:** the absolute repository path, the base commit (last audited deployment)
   and the head commit or worktree to ship, and the deployment target.
 - **Intent:** the specification or request, its acceptance criteria, and for
@@ -138,6 +142,8 @@ The brief stands on its own (reframe-threads template) and carries:
      logic, dead or obsolete paths, stacked workarounds, state owned in two places,
      complexity that already makes the next change harder. At most five per audit,
      most valuable first, each naming the concrete burden.
+  6. Apply the size ratchet (below) to the brief's size report, or run its git
+     steps when the brief has none.
   Not style or taste: a maintenance finding cites the code and what it costs, not
   a preference for cleaner-looking code. Ask for a test only by naming the
   realistic regression it catches and why the existing checks miss it.
@@ -153,10 +159,68 @@ A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Ev
   file and line and how it fails (for maintenance: what it costs); a finding
   without evidence is a nit at most. Maintenance findings never block.
 
+## Size ratchet
+
+Large files cost every later change: each agent that edits them reads all of them.
+Debt may not grow, existing debt shrinks on a budget, and no deployment waits for
+an unrelated split.
+
+**The report.** request_audit with `repo_dir` (Reframe 0.11.0-claudegpt.228 and
+later) adds a size report to the brief, measured at the audited head (and base)
+through git, never the working tree, which is often on another branch. Without
+one (older Reframe, the audit is outside Reframe, or the brief says "Size report:
+not run") the auditor runs the same steps:
+
+```text
+git ls-tree -r -l <head>                        # bytes per file at head
+git ls-tree -r -l <base>                        # bytes per file at base
+git diff --find-renames --numstat <base> <head> # renames, splits, growth
+git log --since=90.days --name-only --format= <head>   # churn per file
+git cat-file -p <head>:<path>                   # only for oversize files: lines, longest function
+```
+
+**Limits.** Defaults, overridable per repository in `.audit-size.toml` at its root:
+
+```toml
+max_file_bytes = 49152      # a source file over 48 KB is oversize
+max_file_lines = 1000       # or over 1000 lines, whichever comes first
+max_function_lines = 150    # longest function or method, by simple per-language heuristics
+growth_slack_bytes = 2048   # growth of an oversize file that is tolerated per deployment
+exclude = []                # extra globs, added to the defaults below
+```
+
+Bytes come first because line counts mislead on long lines. Always excluded: lock
+files, vendored and dependency trees (`vendor/`, `third_party/`, `node_modules/`),
+generated files (`*.g.*`, `*_pb2.py`, `*.min.*`, files marked generated in their
+header) and binary assets. Test files are reported but never ratcheted.
+
+**Ratchet (base..head).** Evidence for a blocker, one finding per file:
+- a source file over a limit that the range creates, or that it pushes over a limit;
+- an already-oversize file that grows by more than `growth_slack_bytes`;
+- a new function over `max_function_lines` in the range.
+
+A split is not growth: a file the range creates is exempt when a file in the same
+range shrank by at least as many bytes (with `--find-renames` for moves). The
+auditor proposes the blocker; the manager rules on it like any other (it may
+defer one, with a reason). The usual fix is to split the file in the same
+deployment, while the change is fresh. With no base (a project's first audit)
+there is no ratchet verdict, only hotspots.
+
+**Existing debt.** Hotspots are oversize files ranked by bytes × commits in the last
+90 days. The auditor files or updates one `audit:maintenance` issue per hotspot,
+for the top three at most, inside its five maintenance findings. They never block.
+The manager splits them in its consolidation work, starting with the hottest, and
+always when a change already has to edit that file heavily.
+
 ## Issues
 
 When the repository has a GitHub remote, the auditor files its findings there, so
 they outlive its context and the next audit starts from them:
+
+- If the repository has Issues disabled, it enables them
+  (`gh repo edit <owner>/<repo> --enable-issues`) and files there. That is the
+  one repository setting it may change; it never falls back to delivering the
+  findings only in the verdict because Issues were off.
 
 - One issue per blocker, should or maintenance finding, labelled `audit` and
   `audit:blocker`, `audit:should` or `audit:maintenance` (it creates the labels if
@@ -172,8 +236,9 @@ they outlive its context and the next audit starts from them:
   add a comment that it still disagrees.
 - Public repositories: nothing from outside the repository in issue text (local
   paths, host names, other projects, credentials).
-- The verdict names each finding's issue number. Without a GitHub remote the
-  findings stay in the verdict and the manager keeps them in its ledger.
+- The verdict names each finding's issue number. Only without a GitHub remote, or
+  when enabling Issues fails (it names the error in the verdict), do the findings
+  stay in the verdict for the manager to keep in its ledger.
 
 The `audit` labels are the auditor's. The manager still opens its own issues when
 the owner asks or when it judges one worthwhile.

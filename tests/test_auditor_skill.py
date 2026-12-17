@@ -125,6 +125,13 @@ class AuditorSkillTests(unittest.TestCase):
         when = datetime.fromtimestamp(NOW + 20 * 3600 + 300)
         self.assertIn(f"BYMONTHDAY={when.day};BYHOUR={when.hour};BYMINUTE={when.minute}", call["args"]["rrule"])
 
+    def test_reset_credits_keep_a_below_floor_seat_eligible(self):
+        codex = provider("codex", window(10, 50))
+        codex["resetCredits"] = 2
+        result = self.run_plan(codex, provider("claude", window(5, 20)))
+        self.assertEqual(result["decision"], "launch")
+        self.assertEqual(result["calls"][0]["args"]["model"], "gpt-6.3-astra")
+
     def test_pending_deferral_is_not_duplicated(self):
         task = self.tmp / "tasks" / "audit-demo"
         task.mkdir(parents=True)
