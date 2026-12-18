@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.8.1"
+  version: "0.8.2"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -62,10 +62,15 @@ starts with the decision:
   with the brief.
 - **wake:** an auditor thread exists on the chosen provider (`<your thread name>
   Auditor`, or `<project> Auditor`, matched ignoring case and spaces); Reframe gave it
-  the brief, by thread id.
-- **model:** the auditor runs on another model or effort. Reframe asked for the
-  change and sends nothing else; call `request_audit` again once Reframe's message
-  says it was applied. If the change is refused, ask the owner to change it.
+  the brief, by thread id. If an auditor you opened was on another effort, Reframe
+  also asked for the change, and the answer warns that a running auditor may start
+  at its previous effort: do not call again. An auditor the owner opened on another
+  effort keeps it; the answer says so, so ask him if it should change.
+- **model:** the auditor runs on another model. One you opened: Reframe asked for
+  the change and sends nothing else; call `request_audit` again once Reframe's
+  message says it was applied. One the owner opened: nothing was sent or changed;
+  ask the owner to switch it, then call again. (Reframe before
+  0.11.0-claudegpt.232 also answered this for another effort.)
 - **defer:** quota is low; Reframe scheduled the audit once at the actual reset
   date. The deployment goes ahead. Record `Audit deferred to <run_at>: quota` in
   the release notes or ledger and tell the owner.
@@ -73,6 +78,9 @@ starts with the decision:
   everything since the last audited deployment. The deployment goes ahead.
 - A tool error that names your manager means you are not a manager: hand the
   change to it.
+- A tool error saying the quota could not be read (Reframe 0.11.0-claudegpt.235 and
+  later): nothing was sent or scheduled. Call again; if it keeps failing, report
+  the range that is still unaudited and do not deploy on it.
 
 `base` defaults to the last commit an auditor authorized for this project and
 manager. With `repo_dir`, the open `audit` issues are appended to the brief. Each
