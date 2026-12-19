@@ -3,7 +3,7 @@ name: operational-recordkeeping
 description: Check existing records before drafting financial correspondence and reconcile bills, payments, correspondence, decisions and purchases before reporting completion. Use for accountant replies, company management and apartment setup operations; not unrelated chat or a new accounting system.
 license: MIT
 metadata:
-  version: "0.1.3"
+  version: "0.1.4"
   compatibility: Codex and Claude; Python 3.11+ standard library. Private local project profiles and existing text, JSON or XLSX records.
 ---
 
@@ -78,7 +78,8 @@ an agent-authored note alone as independent proof that money moved or mail sent.
 - Bills: received, paid, payment-proof retained, forwarded and acknowledged are
   separate facts. Keep outstanding document recovery separate from unpaid debt.
 - Mail: drafted is not sent. User-reported sent is not independently verified
-  sent. Use the authorized Outlook read path for the latter; preserve source
+  sent. Verify it by reading the sent message through the authorized mail route
+  (MailCraft by default; Outlook Classic only as its fallback); preserve source
   mailbox/message IDs and actual attachments. Resolve only requests actually
   answered; keep the remainder open with a concrete owner/next action/deadline.
 - Expenses: proposed allocation, accountant approval, reimbursement and payment

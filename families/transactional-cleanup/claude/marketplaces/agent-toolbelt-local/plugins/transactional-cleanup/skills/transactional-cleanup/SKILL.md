@@ -3,16 +3,18 @@ name: transactional-cleanup
 description: Clean task-generated Windows or Android artifacts through reviewed snapshots and exact-file tickets, including temporary test apps with recorded installation provenance.
 license: MIT
 metadata:
-  version: "0.13.11"
+  version: "0.13.12"
   compatibility: Windows 10/11, Python 3.11+, NTFS/ReFS or content-bound exFAT; Android cleanup requires ADB and device shell tools. Codex and Claude.
 ---
 
 # Transactional Cleanup
 
 Delete task-generated files with `scripts/invoke_transactional_cleanup.py`. Every
-route snapshots the targets and deletes only reviewed members: Git-tracked files,
-links, protected roots, replaced files and files created after the snapshot always
-survive. A ticket is a procedural gate, not a request for another user approval.
+route snapshots the targets and deletes only exact reviewed members. Ordinary
+output cleanup keeps Git-tracked files and link names; the disposable-repository and
+Temp-folder contracts below may include tracked members and leaf link objects (never
+link targets). Protected roots, replaced files and files created after the snapshot
+always survive. A ticket is a procedural gate, not a request for another user approval.
 
 ## Task scratch under Temp: one call
 
