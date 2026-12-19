@@ -46,7 +46,8 @@ payment alone. Preserve the distinction between personal funding and company use
 ## Saved Draft Review
 
 - Before calling a saved draft ready, read back its actual authored body and
-  attachment list using Outlook, not just the proposed text or save result.
+  attachment list through the authorized mail route (MailCraft by default;
+  Outlook Classic only as its fallback), not just the proposed text or save result.
 - Compare each material statement and requested item with the working map. Remove
   accidental placeholders, contradictory pending/paid claims, unsupported amounts,
   periods or "all provided" claims. Do not erase legitimate uncertainty.

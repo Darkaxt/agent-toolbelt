@@ -267,7 +267,7 @@ with `HEAD`/`config` but no object history; Git cannot open them, so they would 
 recognized Temp root, register it with:
 
 ```text
-register --transaction <id> --path <fixture-root> --kind explicit-generated-output --regenerated --allow-historyless-git --evidence "<test run that created it and why it is spent>"
+register --transaction <id> --path <fixture-root> --kind explicit-generated-output --regenerated --evidence "<test run that created it and why it is spent>"
 ```
 
 This authority is implied for every `--regenerated` ordinary-kind registration

@@ -3,7 +3,7 @@ name: d-temp-maintenance
 description: Maintain D:/Temp agent-generated leftovers through owner-aware review and verified cleanup. Use for LLM temporary clones, worktrees, build trees, captures and downloads accumulating on D drive; not general drive cleanup or age-based purging.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   compatibility: Windows; installed transactional-cleanup for deletion. Everything and existing task-owner tools improve discovery. Same instructions for Codex and Claude.
 ---
 
@@ -47,9 +47,10 @@ for selected outputs; registration alone does not narrow the scan.
 For ordinary pre-existing generated output, use the begin/register/review/inspect/
 ticket/apply route in the action reference. Verify provenance before using
 `--regenerated`. Disposable validation repositories and leaf link names require
-their separate helper contracts. Linked worktrees use Git lifecycle only after
-source-retention and consumer checks; never force removal or convert links to
-ordinary files merely to get deletion accepted.
+their separate helper contracts. A finished, task-owned linked worktree below a
+Temp root uses transactional-cleanup's `disposable-repository` worktree route
+after source-retention and consumer checks; others use Git's worktree lifecycle.
+Never force removal or convert links to ordinary files to get deletion accepted.
 
 Recheck consumers and preservation evidence before application. New files are not
 swept into an old ticket. Wait for actual helper completion; a yielded command or

@@ -3,7 +3,7 @@ name: c-drive-maintenance
 description: Use for active Windows disk maintenance, reclaiming C drive space, repeated cache or emulator snapshot growth, and consolidating Gradle, Android SDK/NDK or other toolchain versions across projects and existing tasks. Execute verified cleanup and dependency-owner coordination, not just a passive size report.
 license: MIT
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   compatibility: Windows, Python 3.11+, installed transactional-cleanup; gradle-build-gate for Gradle operations. Existing task APIs are needed for cross-task requests.
 ---
 

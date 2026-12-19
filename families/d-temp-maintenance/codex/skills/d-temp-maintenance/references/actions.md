@@ -7,7 +7,7 @@ junctions/symlinks. A filename, zero-byte marker or location alone is not author
 | --- | --- | --- |
 | Build output, temporary extraction, disposable downloaded inputs, captures, logs | Creating command/task, reproducible source if needed, no active consumer and no remaining verification/recovery need | Register exact generated subtree through transactional-cleanup. Retain user inputs, requested APKs/reports and required diagnostic evidence even if generated. Delete only reviewed members. |
 | Standalone validation clone | Explicit temporary validation provenance; clean status including untracked files; no unique/unpushed branch/tag commits, stashes, local-only objects needed for recovery, linked worktrees or consumers | Use helper's disposable-repository authority on that exact clone only. A clean clone alone is insufficient. Needed fixes must reach the authoritative repository and have retention/sync proof before removal. |
-| Linked Git worktree | Actual Git common directory and worktree list; owner inactivity; clean status; all commits and task evidence retained at the authoritative destination | Use Git's worktree lifecycle from its owning repository without force. Never generic disposable-repository authority for a linked worktree or delete its main repository metadata. Policy rejection stops removal. |
+| Linked Git worktree | Actual Git common directory and worktree list; owner inactivity; clean status; all commits and task evidence retained at the authoritative destination | Below a Temp root, use transactional-cleanup's `disposable-repository` worktree route (it removes the worktree and its private registration, never the common metadata or other worktrees); elsewhere use Git's worktree lifecycle from its owning repository without force. Never delete the main repository's metadata. Policy rejection stops removal. |
 | Dirty/unpushed checkout, patch, test corpus, handoff or recovery archive | Explicit retention/removal decision and verifiable replacement/recovery if applicable | Preserve; coordinate exact owner. Do not auto-commit, push or force-delete another task's work to make it removable. |
 | JDK, SDK, NDK, compiler, browser profile or running service under Temp | Installed/runtime references, environment/config consumers, active processes, offline requirements | Not ordinary litter. Native lifecycle or separately authorized verified relocation; account sessions/signing material are never generic cache. |
 | Hardlinks, symlinks, junctions | Exact link name/object, creator and disposable provenance, no consumer | Read specialized transactional-cleanup support; allow only reviewed link names/leaf objects when authorized. No traversal, target removal or link breaking; logical bytes may not equal physical reclaimed bytes. |
@@ -50,8 +50,8 @@ python -B $cleanup register --transaction $transaction --path $clone --kind disp
 
 Then review/inspect/ticket/apply exactly as above. The helper requires a standalone
 Git top-level with an internal ordinary `.git` directory beneath a recognized
-temporary root. It rejects active workspace roots, linked worktrees and symlinked
-repositories. Keep that protection; do not edit `.git` to imitate a disposable
+temporary root. It rejects active workspace roots and symlinked repositories; a linked
+worktree goes through its separate worktree contract (above). Keep that protection; do not edit `.git` to imitate a disposable
 clone. Empty cache markers use the helper's existing generated-output rules.
 
 ## Repository And Consumer Evidence
