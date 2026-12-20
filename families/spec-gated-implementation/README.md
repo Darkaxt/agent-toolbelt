@@ -8,6 +8,9 @@ This family intentionally has no runtime package or CLI. Its canonical cross-age
 
 Install that same folder in Codex or a Claude-compatible personal skill root. The workflow requires repeated specification reconciliation, blocker closure before stage advancement, and zero tracked deferrals before completion.
 
+Version 0.5.3 requests that audit as soon as the source is complete; the release
+build and package run once, after it authorizes.
+
 Version 0.5.2 makes the auditor skill's pre-deployment audit the final fresh
 review when the outcome is deployed, instead of a separate reviewer pair.
 
