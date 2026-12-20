@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.8.2"
+  version: "0.8.3"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -43,6 +43,21 @@ refuses any other thread and names its manager.
   else can, and a waiver does not carry over to the next one.
 - In spec-gated work the audit is the final fresh review (its step 6) when the
   outcome deploys; do not also run the GPT and Gemini reviewer pair.
+
+## Order: audit the source, then build once
+
+The auditor reads source; it needs no build. Building first and auditing after
+wastes a build every time the audit blocks (owner, 2026-12-20).
+
+- Request the audit as soon as the source to ship is committed. Do not hold it for
+  the release build, packaging or long test runs.
+- Quick, cheap checks may run alongside it; say in the brief which are still
+  running and send their results in the next round. A build already running when
+  you request the audit may finish and count as evidence.
+- Fix rounds go to the auditor as source diffs. Do not rebuild between rounds.
+- Build, package and run the release checks once, after AUTHORIZE, from the
+  audited commit. Only a failure there changes the source again, and that fix
+  goes back to the auditor as a follow-up round before shipping.
 
 ## Decide with request_audit
 
@@ -132,7 +147,8 @@ The brief stands on its own (reframe-threads template) and carries:
   and the head commit or worktree to ship, and the deployment target.
 - **Intent:** the specification or request, its acceptance criteria, and for
   spec-gated work the ledger's `Ruling:` lines and the Review Focus list.
-- **Checks already run** with their results, so it does not repeat them.
+- **Checks already run** with their results, so it does not repeat them, and
+  any still running (their results follow in the next round).
 - **Still open:** Reframe appends the repository's open `audit` issues (pass
   `repo_dir`), so the auditor rechecks those instead of re-auditing old code. In
   a project without GitHub, list the open findings from your ledger instead.
