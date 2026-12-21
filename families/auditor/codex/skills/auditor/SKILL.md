@@ -1,9 +1,9 @@
 ---
 name: auditor
-description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
+description: Managers only. Use before any deployment of changed behavior, and when the owner says "audit". A deployment is anything that puts new code where the owner uses it - a release, an install or activation, publishing, merging to an auto-deployed branch, and also copying a built binary, add-on, plugin, mod, script or config into the folder or device it runs from (a game or app folder, a tools folder, a phone), including each reinstall in a fix-and-retest loop. One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.8.4"
+  version: "0.8.5"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -35,6 +35,13 @@ refuses any other thread and names its manager.
 - Before every deployment of changed behavior: a release, installing or activating
   a build on the owner's machine, publishing a package or skill, merging to a branch
   that deploys itself. A fix-forward hotfix is audited too; its diff is small.
+- Copying a build into the place it runs is a deployment too, however informal:
+  a `cp` of a DLL, add-on, plugin or mod into a game or application folder, a
+  script or binary into a tools folder, an APK onto a phone. A project with no
+  release process, a personal tool or a playtest loop gets no exemption. In a
+  fix-and-retest loop, audit each reinstall; its diff since the last audited one
+  is small, so the round is quick. (2026-12-21: a game add-on was reinstalled
+  several times by file copy with no audit because nothing looked like a release.)
 - Audit what is new since the last audited deployment, as one diff. Several changes
   going out together get one audit, not one each.
 - Skip it for changes that alter no executable behavior: docs, comments, release
