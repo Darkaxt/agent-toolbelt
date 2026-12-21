@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before any deployment (release, install or activation, publish, merge to an auto-deployed branch) of changed behavior, and when the owner says "audit". One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.8.3"
+  version: "0.8.4"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -101,8 +101,16 @@ starts with the decision:
 manager. With `repo_dir`, the open `audit` issues are appended to the brief. Each
 request has an id, which the brief's last lines give the auditor; its verdict line
 names it, and Reframe records the verdict in its audit ledger.
-`request_audit { project, status: true }` reports the last request, its verdict and
-the last authorized commit.
+`request_audit { project, status: true }` reports the last request, its verdict with
+the whole report and the last authorized commit.
+
+**Get each verdict by asking (Reframe .241 on).** After `launch` or `wake`, and after
+each follow-up round you send, call `request_audit { project, status: true, wait: true }`.
+The call waits until a verdict you were not given yet is recorded (up to 25 minutes,
+then it says the audit still runs: call it again) and returns the report as its
+answer. Do not rely only on the auditor's message: Reframe may hold it while it
+believes the owner is writing in your prompt. The same report may still arrive as a
+message afterwards; it is not another verdict.
 
 Without the tool (Reframe before .225), run `python -B scripts/auditor_plan.py
 --project <name> --base <last audited sha> --brief-file <brief path>` from this
