@@ -1,9 +1,9 @@
 ---
 name: auditor
-description: Managers only. Use before any deployment of changed behavior, and when the owner says "audit". A deployment is anything that puts new code where the owner uses it - a release, an install or activation, publishing, merging to an auto-deployed branch, and also copying a built binary, add-on, plugin, mod, script or config into the folder or device it runs from (a game or app folder, a tools folder, a phone), including each reinstall in a fix-and-retest loop. One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
+description: Managers only. Use before starting work on a product or project for the first time (approach audit of the specification and plan), before any deployment of changed behavior, and when the owner says "audit". A deployment is anything that puts new code where the owner uses it - a release, an install or activation, publishing, merging to an auto-deployed branch, and also copying a built binary, add-on, plugin, mod, script or config into the folder or device it runs from (a game or app folder, a tools folder, a phone), including each reinstall in a fix-and-retest loop. One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.8.5"
+  version: "0.9.0"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -32,6 +32,8 @@ refuses any other thread and names its manager.
 
 ## When
 
+- Before the first implementation work on a product or project: the approach audit
+  below. Once per product, not per feature.
 - Before every deployment of changed behavior: a release, installing or activating
   a build on the owner's machine, publishing a package or skill, merging to a branch
   that deploys itself. A fix-forward hotfix is audited too; its diff is small.
@@ -50,6 +52,42 @@ refuses any other thread and names its manager.
   else can, and a waiver does not carry over to the next one.
 - In spec-gated work the audit is the final fresh review (its step 6) when the
   outcome deploys; do not also run the GPT and Gemini reviewer pair.
+
+## Approach audit: before the first work on a product
+
+The first time a manager starts building a product (a new project, a rewrite, a
+port, an add-on or tool for something new, or the first work on an existing product
+no audit has been recorded for), the auditor reviews the approach before any code is
+written. A wrong approach is cheapest to fix before the first line.
+
+- Skip it for one-off scripts and throwaway experiments that will never be
+  deployed; the first deployment audit covers those if they ever are.
+- Write the specification and the staged plan first (spec-gated-implementation),
+  commit them, and request the audit with `head` at that commit. When
+  `request_audit` reports no earlier audit for the project, give `base` as the
+  empty tree (`4b825dc642cb6eb9a060e54bf8d69288fbee4904`) for a new repository, or
+  the commit the existing code stands at. An AUTHORIZE here becomes the base for
+  the first deployment audit, which then covers only the code written since.
+- Use the same brief, reply format and thread. The brief says "Approach audit"
+  and holds the request, the specification, the plan, the platform and owner
+  constraints (language, frameworks, gates), what already exists, and the options
+  you rejected with why. Existing code at `base` is reviewed only for whether the
+  plan fits it, not audited line by line.
+- Ask:
+  1. Does the plan meet every requirement, and can each criterion actually be
+     verified as planned?
+  2. Is there a simpler or more robust approach: an existing tool, library, mod or
+     API that already does this, a data source that is more reliable, fewer moving
+     parts? The auditor may search the web and read public documentation for this.
+  3. Which assumptions are unproven (file formats, memory layouts, APIs, platform
+     behavior), and what cheap probe would prove each one before the build depends
+     on it?
+  4. Which conditions would a real user hit first that the plan does not cover?
+- BLOCK means "revise the plan first", with evidence for a better approach or a
+  missing requirement. Revise, commit, and send the diff as a follow-up round, as
+  for code. Work that does not depend on the disputed part may start meanwhile.
+- A quota deferral does not hold the work: start it, and the deferred audit then
+  reviews the plan together with what was built.
 
 ## Order: audit the source, then build once
 
