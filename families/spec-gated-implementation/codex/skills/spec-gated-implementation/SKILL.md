@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.5.3"
+  version: "0.5.4"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -72,6 +72,10 @@ COMPLETE, fabricate a BLOCKED stage, or open parallel stages to escape it.
 Use the existing ledger's concise current state at meaningful integration
 checkpoints. Do not create a new document, artificial stage or checkpoint report
 for each component or small edit.
+
+For a manager's first work on a product, commit the specification and plan and run
+the auditor skill's approach audit on them before implementing. Its findings revise
+the plan like any other planning blocker.
 
 ## 3. Reuse Existing Authorization
 
