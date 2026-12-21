@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before starting work on a product or project for the first time (approach audit of the specification and plan), before any deployment of changed behavior, and when the owner says "audit". A deployment is anything that puts new code where the owner uses it - a release, an install or activation, publishing, merging to an auto-deployed branch, and also copying a built binary, add-on, plugin, mod, script or config into the folder or device it runs from (a game or app folder, a tools folder, a phone), including each reinstall in a fix-and-retest loop. One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.9.0"
+  version: "0.9.1"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -76,9 +76,12 @@ written. A wrong approach is cheapest to fix before the first line.
 - Ask:
   1. Does the plan meet every requirement, and can each criterion actually be
      verified as planned?
-  2. Is there a simpler or more robust approach: an existing tool, library, mod or
-     API that already does this, a data source that is more reliable, fewer moving
-     parts? The auditor may search the web and read public documentation for this.
+  2. Optimal solution: is this the best route to the outcome, or can it be
+     improved? Judge the plan itself: its architecture, the order and split of its
+     stages, where risk is retired, what gets proven first. If a different set of
+     stages, a different design or a different data source would reach the solution
+     more reliably or with less rework, say so and lay that route out. The auditor
+     may search the web and read public documentation to compare approaches.
   3. Which assumptions are unproven (file formats, memory layouts, APIs, platform
      behavior), and what cheap probe would prove each one before the build depends
      on it?
