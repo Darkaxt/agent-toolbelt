@@ -10,6 +10,8 @@ Install that same folder in Codex or a Claude-compatible personal skill root. Th
 
 Version 0.7.0 adds how to keep the stage issue current with Reframe's `update_stage` tool.
 
+Version 0.8.0 adds work based on an original: list everything it offers first, and leave a row out only when a better feature is already in place.
+
 Version 0.6.0 moves all status out of the plan: one GitHub milestone per plan and one
 issue per stage hold the current state, rulings, evidence and deferrals.
 

@@ -13,6 +13,9 @@ stays open as `audit:deferred`, and the tracker keeps it until it is fixed. When
 under 25% and neither resets within 32 hours, the deployment proceeds and one audit of everything since the last
 audited deployment is scheduled for the next quota reset.
 
+For work based on an existing program the auditor compares the change with the owner's own words and
+with that program itself, not only with the specification.
+
 Only manager threads (opened by the owner) deploy; the auditor thread belongs to
 the manager, and other threads hand their verified changes to it.
 

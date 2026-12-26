@@ -1,6 +1,6 @@
 ---
 name: auditor
-description: Managers only. Use before starting work on a product or project for the first time (approach audit of the specification and plan), before any deployment of changed behavior, and when the owner says "audit". A deployment is anything that puts new code where the owner uses it - a release, an install or activation, publishing, merging to an auto-deployed branch, and also copying a built binary, add-on, plugin, mod, script or config into the folder or device it runs from (a game or app folder, a tools folder, a phone), including each reinstall in a fix-and-retest loop. One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
+description: Managers only. Use before starting work on a product or project for the first time or on a feature based on another program (approach audit of the specification and plan), before any deployment of changed behavior, and when the owner says "audit". A deployment is anything that puts new code where the owner uses it - a release, an install or activation, publishing, merging to an auto-deployed branch, and also copying a built binary, add-on, plugin, mod, script or config into the folder or device it runs from (a game or app folder, a tools folder, a phone), including each reinstall in a fix-and-retest loop. One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
   version: "0.9.3"
@@ -35,6 +35,10 @@ refuses any other thread and names its manager.
 
 - Before the first implementation work on a product or project: the approach audit
   below. Once per product, not per feature.
+- Before the pages and controls of anything based on an original (a port, migration,
+  replacement, integration, "like X", "inspired by X"), also in a product audited
+  before: an approach audit of the list of what the original offers and of the plan
+  for it. Once per original; when a later change takes in more of it, only those rows.
 - Before every deployment of changed behavior: a release, installing or activating
   a build on the owner's machine, publishing a package or skill, merging to a branch
   that deploys itself. A fix-forward hotfix is audited too; its diff is small.
@@ -54,7 +58,7 @@ refuses any other thread and names its manager.
 - In spec-gated work the audit is the final fresh review (its step 6) when the
   outcome deploys; do not also run the GPT and Gemini reviewer pair.
 
-## Approach audit: before the first work on a product
+## Approach audit: before the first work on a product or from an original
 
 The first time a manager starts building a product (a new project, a rewrite, a
 port, an add-on or tool for something new, or the first work on an existing product
@@ -69,6 +73,8 @@ written. A wrong approach is cheapest to fix before the first line.
   empty tree (`4b825dc642cb6eb9a060e54bf8d69288fbee4904`) for a new repository, or
   the commit the existing code stands at. An AUTHORIZE here becomes the base for
   the first deployment audit, which then covers only the code written since.
+- In a product already audited, the range since the last audited commit may hold code
+  too: the brief names it and the auditor audits it as usual, so the next base is right.
 - Use the same brief, reply format and thread. The brief says "Approach audit"
   and holds the request, the specification, the plan, the platform and owner
   constraints (language, frameworks, gates), what already exists, and the options
@@ -77,6 +83,8 @@ written. A wrong approach is cheapest to fix before the first line.
 - Ask:
   1. Does the plan meet every requirement, and can each criterion actually be
      verified as planned?
+     For work based on an original, first open the original and check the list of what
+     it offers, then the plan against the list ("Work based on an original" below).
   2. Optimal solution: is this the best route to the outcome, or can it be
      improved? Judge the plan itself: its architecture, the order and split of its
      stages, where risk is retired, what gets proven first. If a different set of
@@ -91,7 +99,43 @@ written. A wrong approach is cheapest to fix before the first line.
   missing requirement. Revise, commit, and send the diff as a follow-up round, as
   for code. Work that does not depend on the disputed part may start meanwhile.
 - A quota deferral does not hold the work: start it, and the deferred audit then
-  reviews the plan together with what was built.
+  reviews the plan together with what was built. Exception: for work based on an
+  original, start only what does not depend on the list (an engine, for example). Its
+  pages and controls wait until the list has been audited, also after `pending`, and
+  also when other deployments go ahead.
+
+## Work based on an original
+
+For a port, migration, replacement or integration of an existing program, and anything
+the owner asked for as "like X" or "inspired by X", the auditor checks the owner's
+request before the specification. A specification that shrank the request passes every
+one of its own criteria. (2026-12-26: a migration "as it is now" was authorized after
+17 rounds with the engine ported and much of the old panel missing, because nobody had
+listed the old panel and the brief did not ask.)
+
+- The manager gives the owner's words, the original (source, version and where it runs)
+  and the list of what it offers (spec-gated-implementation, "Work Based On An
+  Original"), with pictures of the original's windows, tabs and menus.
+- The auditor opens the original itself and lists what a user can do, set and see there
+  **before** it reads the manager's list. On later audits it reuses its list and rechecks
+  only the rows a change touches; a change that touches none needs no comparison.
+- **Approach audit:** it compares the list with the original and the plan with the list.
+  Nothing is built yet, so it asks for no pictures of our program.
+- **Deployment audit:** it compares the source with the list, row by row. It needs no
+  build either: the manager adds pictures of ours when it has them, and otherwise compares
+  both running programs, window by window, after the build and before it tells the owner
+  the work is complete. A row missing then goes back as a follow-up round.
+- Layout and style may differ. A function, value, range, state or command may be missing
+  only when a better feature for the same job is **already in place** in our product and
+  the list names it and says why it is better, or when the owner's own quoted words leave
+  it out. The auditor judges whether it really is better. A `Ruling:`, a plan for later or
+  "not needed" is no reason.
+- Blockers: a missing row without such a reason, a specification narrower than the
+  request, and no list at all.
+- A partial release is allowed when the brief, the release notes and the message to the
+  owner (both given to the auditor) all call it partial and list what is missing, and
+  nothing in it offers to retire the original. The listed gaps in the program then don't
+  block. An incomplete list or a specification narrower than the request still does.
 
 ## Order: audit the source, then build once
 
@@ -115,8 +159,18 @@ Write the brief (below) to a file in your task scratch folder, then call Reframe
 
 ```text
 request_audit { project: <name>, head: <sha to ship>, brief_file: <absolute brief path>,
-                repo_dir: <repository folder>, base: <last audited sha, optional> }
+                repo_dir: <repository folder>, base: <last audited sha, optional>,
+                request: <the owner's words>, reference: <the original, or "none"> }
 ```
+
+`request` and `reference` (Reframe 0.11.0-claudegpt.260 on, required there; before, put both
+in the brief) are what the auditor checks first. `request` quotes the owner, one quote per
+change in the range; for work he did not ask for, say so ("own fix: ..."). `reference`
+names the original, its version, where its source is and where it runs, and the path of
+the list. With several changes, label them alike in both (`A: ... B: ...`) and give each
+its original or "none"; "none" alone only when nothing in the range is based on another
+program. Reframe keeps both for a deferred or pending audit and adds them to the brief of
+the next one.
 
 Reframe reads the quota, its threads and tasks, decides, and carries the decision
 out itself. Do not open, message or reconfigure the auditor by hand. The answer
@@ -139,7 +193,9 @@ starts with the decision:
   date. The deployment goes ahead. Record `Audit deferred to <run_at>: quota` in
   the release notes or ledger and tell the owner.
 - **pending:** a deferred audit for this project is already scheduled and covers
-  everything since the last audited deployment. The deployment goes ahead.
+  everything since the last audited deployment. The deployment goes ahead. After `defer`
+  and `pending` alike, pages and controls based on an original still wait for the audit
+  of their list.
 - A tool error that names your manager means you are not a manager: hand the
   change to it.
 - A tool error saying the quota could not be read (Reframe 0.11.0-claudegpt.235 and
@@ -193,7 +249,8 @@ delegation standard's premium rule is satisfied):
 - If Reframe reports that opening the auditor on the chosen model failed, use the other seat if it is eligible,
   otherwise defer by hand to its reset, and tell the owner.
 - When a deferred task runs, it calls `request_audit` again with the range since the
-  last audited deployment and the acceptance criteria of every deployment in it.
+  last audited deployment and the acceptance criteria of every deployment in it, and
+  with every list and plan that waits for its approach audit.
   Its findings are fixed and shipped in the next deployment, audited normally.
 
 ## The brief
@@ -206,7 +263,11 @@ The brief stands on its own (reframe-threads template) and carries:
   repository's Issues first if they are disabled)."
 - **Where:** the absolute repository path, the base commit (last audited deployment)
   and the head commit or worktree to ship, and the deployment target.
-- **Intent:** the specification or request, its acceptance criteria, and for
+- **Request:** the owner's own words, and the original the work is based on with the
+  list of what it offers and its pictures, or "none" ("Work based on an original"). Say
+  whether this is an approach audit, a full release or a partial one; for a partial one add
+  the text of the release notes and of the message to the owner.
+- **Intent:** the specification, its acceptance criteria, and for
   spec-gated work the stage issues' `Ruling:` lines and the Review Focus list.
 - **Checks already run** with their results, so it does not repeat them, and
   any still running (their results follow in the next round).
@@ -218,7 +279,9 @@ The brief stands on its own (reframe-threads template) and carries:
   tests and read-only commands through its gates; a throwaway reproduction under
   the scratch folder you name. No new test suites.
 - **Ask:**
-  1. Validate each acceptance criterion: met, not met or unverified, with evidence.
+  1. Compare the change, and the specification, with the owner's request and with the
+     original, as in "Work based on an original". Then validate each acceptance
+     criterion: met, not met or unverified, with evidence.
   2. Find bugs in the change.
   3. Find bugs in code the change calls, replaces or depends on that will bite once
      this ships, including pre-existing ones.
@@ -236,11 +299,12 @@ The brief stands on its own (reframe-threads template) and carries:
 
 ```text
 VERDICT: AUTHORIZE | BLOCK at <commit reviewed> for <request id>
+Request: met | partial, declared | narrower - <what is missing>. Original: <n> rows compared, <m> left out for a better feature in place, <k> missing | none.
 Criteria: R1 met - <evidence>; R2 unverified - <why>; ...
 A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
 ```
 
-  BLOCK when any blocker is open or a criterion is not met. Every finding cites a
+  BLOCK when any blocker is open, a criterion is not met or the request is not met. Every finding cites a
   file and line and how it fails (for maintenance: what it costs); a finding
   without evidence is a nit at most. Maintenance findings never block.
 

@@ -48,9 +48,14 @@ Each role is its own Reframe thread (read the reframe-threads skill). Briefs are
 2. **Study.** Open the reverser with the study brief. Open-source references are read as source; shipped binaries
    use Deep mode through REA. Routes per target kind are in [modules](references/modules.md). Findings come back as
    notebook entries with evidence ids.
-3. **Gap matrix.** Read our product, then fill `gap-matrix.md`: one row per reference feature with our status. Ask
-   the owner for priority and scope in one message per study round, through `inbox/` as in step 1.
-4. **Spec.** Write `spec/` for the chosen rows. For an open-source reference, point the integrator at the code to
+3. **Gap matrix.** Read our product, then fill `gap-matrix.md` with our status: one row for every function, value and
+   range, state, command, shortcut, menu entry and message of the features the owner asked for (spec-gated-implementation,
+   "Work Based On An Original"), not one row per area. Ask the owner for priority, and for scope when his request
+   leaves it open, in one message per study round, through `inbox/` as in step 1. Only his answer, quoted in the row,
+   or a better feature already in place takes a row out; an unanswered row stays in.
+4. **Spec.** Write `spec/` so that every row is present, better, out of scope by his words, or has a requirement. Send
+   the matrix and the spec to the product's owner thread: its manager has them audited (auditor skill, approach audit)
+   before the integrator builds pages or controls. For an open-source reference, point the integrator at the code to
    port. For a shipped binary, write behaviour plus interface facts ([sources](references/legal.md)).
 5. **Build.** Open the integrator with the spec and our product's paths. It works in a worktree, builds and tests
    through the product's gates, commits, and reports. The orchestrator pushes or hands the branch to the product's
