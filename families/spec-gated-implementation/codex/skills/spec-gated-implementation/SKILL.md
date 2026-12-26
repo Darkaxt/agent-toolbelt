@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, track each stage and bug as a GitHub issue, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -82,6 +82,20 @@ record of status, called the **stage issue** below.
 - **One writer:** the thread that owns the plan updates stage issues; workers report
   to it. In a public repository keep local paths, credentials, private data and
   other projects out of issues.
+
+**In a Reframe thread with the `update_stage` tool** (Reframe 0.11.0-claudegpt.256 on) use it for these updates instead of
+`gh`. Name the stage once (`issue: "owner/repo#12"`, plus `repository` when your folder is not the checkout).
+
+- At a checkpoint and before you pause or hand over, give only what changed: `next`, `remaining`, `done`, `waiting_for`
+  (one line each), `decision` with its reason, `met` with the evidence per criterion ID. Reframe adds the branch, commit,
+  CI result, last audit verdict and scheduled task itself, and posts decisions and evidence as comments.
+- `status`: `active`, `blocked` (needs `waiting_for`) or `done`, which closes the issue and is refused while a criterion is
+  unticked. So start each checkbox with its ID (`- [ ] R4.2 ...`).
+- After a compaction Reframe gives you a short note with the stage; without fields the tool returns it from GitHub. A
+  Gemini thread gets the note with its second model call after a compaction, so it calls the tool without fields first.
+- When you committed after the last update and end your turn, Reframe asks once for an update (.257 on). Do it and stop.
+- Handing over: the next owner calls it with `issue` and `take_over: true`. Offline updates are kept and sent later.
+- The stage's milestone, objective and criteria are still set up and edited with `gh`.
 
 Without a GitHub remote, create a private repository when standing instructions
 allow it. Otherwise keep one separate status file with the same content, never the

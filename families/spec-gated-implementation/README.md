@@ -8,6 +8,8 @@ This family intentionally has no runtime package or CLI. Its canonical cross-age
 
 Install that same folder in Codex or a Claude-compatible personal skill root. The workflow requires repeated specification reconciliation, blocker closure before stage advancement, and zero tracked deferrals before completion.
 
+Version 0.7.0 adds how to keep the stage issue current with Reframe's `update_stage` tool.
+
 Version 0.6.0 moves all status out of the plan: one GitHub milestone per plan and one
 issue per stage hold the current state, rulings, evidence and deferrals.
 
