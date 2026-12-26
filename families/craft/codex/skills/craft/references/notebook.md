@@ -26,7 +26,9 @@ E:/Craft/<job>/
 | Feature | Evidence | Ours | Priority | Spec | Closed by |
 | --- | --- | --- | --- | --- | --- |
 
-`Ours` is `present`, `partial`, `missing` or `out of scope`. Priority and scope are the owner's.
+`Ours` is `present`, `partial`, `missing`, `better` or `out of scope`. `better` names the feature already in place in
+our product and says why it is better for the same job. `out of scope` needs the owner's own words, quoted in the row.
+Priority and scope are the owner's.
 
 ## Method
 

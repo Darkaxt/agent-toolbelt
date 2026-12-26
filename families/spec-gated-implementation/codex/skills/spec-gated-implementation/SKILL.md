@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, track each stage and bug as a GitHub issue, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -24,6 +24,37 @@ Create or identify one authoritative specification document before implementatio
 The specification must contain clear requirements and acceptance criteria. Give non-trivial requirements stable identifiers when that improves traceability.
 
 Do not silently weaken, reinterpret, or remove a requirement. Only an explicit user decision can revise the specification's required behavior or scope, subject to higher-priority constraints. Ordinary wording corrections that preserve requirements do not require new approval.
+
+Quote the user's request in his own words at the top of the specification. When the
+specification is narrower than those words, the words count.
+
+### Work Based On An Original
+
+A port, migration, replacement or integration of an existing program, and anything
+asked for as "like X", "inspired by X" or "as X does it", starts from what X offers,
+not from a summary of it:
+
+1. **List the original before writing requirements**, in a document beside the
+   specification: one row for every function, value and range, state shown, command,
+   shortcut, menu entry and message a user can reach. Take them from its source and
+   from the running program (each window, tab, menu and dialog, with pictures), not
+   from memory. An engine or data layer without its pages is a part, not the feature.
+2. **Give every row a requirement**, or mark it left out. Layout, style and wording
+   follow our product; what the user can do and see does not shrink.
+3. **A row may be left out only when a better feature for the same job is already in
+   place in our product.** The row names that feature and says why it is better. A plan
+   to build one later, "nothing needs it", "rarely used" or effort is no reason. This
+   holds for "inspired by" as much as for "migrate". Any other omission needs the
+   user's own words, quoted in the row; a `Ruling:` cannot leave a row out.
+4. **Compare again at the end**, row by row and side by side with pictures of both, and
+   tell the user every row left out with its reason.
+
+A part may be released earlier when it is of use alone. Call it partial in the release
+notes and to the user, list the rows still missing, and keep the stage open. Do not
+offer to retire or switch off the original before every row is settled.
+
+The craft skill does this as a job of its own for a large reference product; its gap
+matrix is this list.
 
 ## 2. Derive A Compact Staged Plan
 
@@ -152,7 +183,8 @@ Do not pass a stage merely because its tasks were checked off. The stage passes 
 ### Rulings, Not Stalls
 
 Conflicts, ambiguities and plan defects that the specification does not settle
-are yours to decide; do not stop to ask. Record each one in a stage issue comment as
+are yours to decide; do not stop to ask. Leaving out part of an original is not one
+of them (section 1). Record each one in a stage issue comment as
 `Ruling: <what you decided> - <why> - <what it costs if wrong>` and continue.
 A deviation from the plan without a ruling is a decision made in secret. Stop
 and ask only for an irreversible or destructive action, a security-sensitive

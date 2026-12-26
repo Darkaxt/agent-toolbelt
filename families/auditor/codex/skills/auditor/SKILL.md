@@ -77,6 +77,8 @@ written. A wrong approach is cheapest to fix before the first line.
 - Ask:
   1. Does the plan meet every requirement, and can each criterion actually be
      verified as planned?
+     For work based on an original, open the original and check the list of what it
+     offers first ("Work based on an original" below): a missing row costs least now.
   2. Optimal solution: is this the best route to the outcome, or can it be
      improved? Judge the plan itself: its architecture, the order and split of its
      stages, where risk is retired, what gets proven first. If a different set of
@@ -91,7 +93,35 @@ written. A wrong approach is cheapest to fix before the first line.
   missing requirement. Revise, commit, and send the diff as a follow-up round, as
   for code. Work that does not depend on the disputed part may start meanwhile.
 - A quota deferral does not hold the work: start it, and the deferred audit then
-  reviews the plan together with what was built.
+  reviews the plan together with what was built. Exception: for work based on an
+  original, start only what does not depend on the list (an engine, for example); its
+  pages and controls wait until the list has been audited.
+
+## Work based on an original
+
+For a port, migration, replacement or integration of an existing program, and anything
+the owner asked for as "like X" or "inspired by X", the auditor checks the owner's
+request before the specification. A specification that shrank the request passes every
+one of its own criteria. (2026-12-26: a migration "as it is now" was authorized after
+17 rounds with the engine ported and much of the old panel missing, because nobody had
+listed the old panel and the brief did not ask.)
+
+- The manager gives the owner's words, the original (source, version and where it runs)
+  and the list of what it offers (spec-gated-implementation, "Work Based On An
+  Original"), with pictures of both programs' windows, tabs and menus.
+- The auditor opens the original itself and lists what a user can do, set and see there
+  **before** it reads the manager's list. Then it compares both with the change. On later
+  audits it reuses its list and rechecks only what changed.
+- Layout and style may differ. A function, value, range, state or command may be missing
+  only when a better feature for the same job is **already in place** in our product and
+  the list names it and says why it is better, or when the owner's own quoted words leave
+  it out. The auditor judges whether it really is better. A `Ruling:`, a plan for later or
+  "not needed" is no reason.
+- Blockers: a missing row without such a reason, a specification narrower than the
+  request, and no list at all.
+- A partial release is allowed when the brief, the release notes and the message to the
+  owner call it partial and list what is missing; then only an unlisted row blocks. It
+  may not offer to retire the original.
 
 ## Order: audit the source, then build once
 
@@ -115,8 +145,15 @@ Write the brief (below) to a file in your task scratch folder, then call Reframe
 
 ```text
 request_audit { project: <name>, head: <sha to ship>, brief_file: <absolute brief path>,
-                repo_dir: <repository folder>, base: <last audited sha, optional> }
+                repo_dir: <repository folder>, base: <last audited sha, optional>,
+                request: <the owner's words>, reference: <the original, or "none"> }
 ```
+
+`request` and `reference` (Reframe 0.11.0-claudegpt.260 on, required there; before, put both
+in the brief) are what the auditor checks first. `request` quotes the owner, one quote per
+change in the range; for work he did not ask for, say so ("own fix: ..."). `reference`
+names the original, its version, where its source is and where it runs, and the path of
+the list; "none" when nothing in the range is based on another program.
 
 Reframe reads the quota, its threads and tasks, decides, and carries the decision
 out itself. Do not open, message or reconfigure the auditor by hand. The answer
@@ -206,7 +243,9 @@ The brief stands on its own (reframe-threads template) and carries:
   repository's Issues first if they are disabled)."
 - **Where:** the absolute repository path, the base commit (last audited deployment)
   and the head commit or worktree to ship, and the deployment target.
-- **Intent:** the specification or request, its acceptance criteria, and for
+- **Request:** the owner's own words, and the original the work is based on with the
+  list of what it offers and pictures of both, or "none" ("Work based on an original").
+- **Intent:** the specification, its acceptance criteria, and for
   spec-gated work the stage issues' `Ruling:` lines and the Review Focus list.
 - **Checks already run** with their results, so it does not repeat them, and
   any still running (their results follow in the next round).
@@ -218,7 +257,9 @@ The brief stands on its own (reframe-threads template) and carries:
   tests and read-only commands through its gates; a throwaway reproduction under
   the scratch folder you name. No new test suites.
 - **Ask:**
-  1. Validate each acceptance criterion: met, not met or unverified, with evidence.
+  1. Compare the change, and the specification, with the owner's request and with the
+     original, as in "Work based on an original". Then validate each acceptance
+     criterion: met, not met or unverified, with evidence.
   2. Find bugs in the change.
   3. Find bugs in code the change calls, replaces or depends on that will bite once
      this ships, including pre-existing ones.
@@ -236,11 +277,12 @@ The brief stands on its own (reframe-threads template) and carries:
 
 ```text
 VERDICT: AUTHORIZE | BLOCK at <commit reviewed> for <request id>
+Request: met | partial, declared | narrower - <what is missing>. Original: <n> rows compared, <m> left out for a better feature in place, <k> missing | none.
 Criteria: R1 met - <evidence>; R2 unverified - <why>; ...
 A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
 ```
 
-  BLOCK when any blocker is open or a criterion is not met. Every finding cites a
+  BLOCK when any blocker is open, a criterion is not met or the request is not met. Every finding cites a
   file and line and how it fails (for maintenance: what it costs); a finding
   without evidence is a nit at most. Maintenance findings never block.
 
