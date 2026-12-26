@@ -53,8 +53,12 @@ A part may be released earlier when it is of use alone. Call it partial in the r
 notes and to the user, list the rows still missing, and keep the stage open. Do not
 offer to retire or switch off the original before every row is settled.
 
+In every product, also one audited before, the auditor skill's approach audit checks the
+list and the plan before the pages and controls are written. A later change to the same
+module updates the rows it touches; it needs no new list.
+
 The craft skill does this as a job of its own for a large reference product; its gap
-matrix is this list.
+matrix is this list, under the same rules.
 
 ## 2. Derive A Compact Staged Plan
 
@@ -152,7 +156,8 @@ document, artificial stage, issue or checkpoint report for each component or sma
 
 For a manager's first work on a product, commit the specification and plan and run
 the auditor skill's approach audit on them before implementing. Its findings revise
-the plan like any other planning blocker.
+the plan like any other planning blocker. The same holds for work based on an original
+in any product (section 1).
 
 ## 3. Reuse Existing Authorization
 
