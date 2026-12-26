@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before starting work on a product or project for the first time (approach audit of the specification and plan), before any deployment of changed behavior, and when the owner says "audit". A deployment is anything that puts new code where the owner uses it - a release, an install or activation, publishing, merging to an auto-deployed branch, and also copying a built binary, add-on, plugin, mod, script or config into the folder or device it runs from (a game or app folder, a tools folder, a phone), including each reinstall in a fix-and-retest loop. One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.9.2"
+  version: "0.9.3"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -27,7 +27,7 @@ Only manager threads deploy, and the auditor belongs to the manager. A manager i
 thread the owner opened, or moved to the top level of Reframe's sidebar (Reframe
 0.11.0-claudegpt.252 on); service threads, workers and reviewers were opened by
 another thread. They never deploy or run this skill: they hand the verified change
-to their manager, with the specification, acceptance criteria, ledger and check
+to their manager, with the specification, acceptance criteria, stage issues and check
 results the brief needs, and the manager audits and deploys it. request_audit
 refuses any other thread and names its manager.
 
@@ -203,7 +203,7 @@ The brief stands on its own (reframe-threads template) and carries:
 - **Where:** the absolute repository path, the base commit (last audited deployment)
   and the head commit or worktree to ship, and the deployment target.
 - **Intent:** the specification or request, its acceptance criteria, and for
-  spec-gated work the ledger's `Ruling:` lines and the Review Focus list.
+  spec-gated work the stage issues' `Ruling:` lines and the Review Focus list.
 - **Checks already run** with their results, so it does not repeat them, and
   any still running (their results follow in the next round).
 - **Still open:** Reframe appends the repository's open `audit` issues (pass

@@ -8,6 +8,9 @@ This family intentionally has no runtime package or CLI. Its canonical cross-age
 
 Install that same folder in Codex or a Claude-compatible personal skill root. The workflow requires repeated specification reconciliation, blocker closure before stage advancement, and zero tracked deferrals before completion.
 
+Version 0.6.0 moves all status out of the plan: one GitHub milestone per plan and one
+issue per stage hold the current state, rulings, evidence and deferrals.
+
 Version 0.5.3 requests that audit as soon as the source is complete; the release
 build and package run once, after it authorizes.
 
@@ -36,7 +39,7 @@ and final reconciliation, not automatic refactoring after every stage. Material,
 authorized debt may justify a bounded consolidation stage with preserved behavior,
 observable acceptance and affected complete-workflow verification. Current acceptance
 fixes stay current-stage blockers; required later work uses named-stage deferrals.
-Assessments reuse the existing ledger; unchanged evidence does not need another audit.
+Assessments are recorded in the stage issue; unchanged evidence does not need another audit.
 
 The workflow distinguishes advancement blockers from a genuinely BLOCKED stage,
 preserves standing parking/dependency rules, and favors cohesive integrated patches.
