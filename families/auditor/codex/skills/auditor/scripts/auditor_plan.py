@@ -31,7 +31,9 @@ from pathlib import Path
 
 WEEKLY_FLOOR = 25.0   # owner rule: under 25% weekly the audit waits for the reset
 SHORT_FLOOR = 10.0    # a current short window below this blocks until it resets
-SEATS = {
+USED_UP = 0.5         # under this a window is used up and always blocks
+NO_FLOOR_HOURS = 32   # owner rule: no floors this close to the weekly reset, as unspent quota is lost
+SEATS = {             # in order of preference
     # quota provider id -> Reframe seat
     "codex": {"provider": "openai", "model": "gpt-6.3-astra", "label": "Astra 6.3"},
     "claude": {"provider": "claude", "model": "fable", "label": "Fable"},
@@ -49,33 +51,34 @@ def load_quota(path):
 
 
 def seat_status(provider, now):
-    """Return (eligible, weekly_remaining, eligible_at, note) for one quota provider."""
-    if provider is None or provider.get("state") != "available":
-        return False, None, None, "no current quota reading"
-    weekly = None
-    blocked_until = []
-    for window in provider.get("windows", []):
-        if window.get("status") != "current":
-            continue
-        remaining = float(window.get("remainingPercent", 0))
-        resets = window.get("resetsAt")
-        if window.get("windowMinutes", 0) >= 10080:
-            weekly = (remaining, resets)
-            if remaining < WEEKLY_FLOOR:
-                blocked_until.append(resets)
-        elif remaining < SHORT_FLOOR:
-            blocked_until.append(resets)
+    """Return (eligible, weekly_remaining, eligible_at, note, credited) for one quota provider."""
+    if provider is None:
+        return False, None, None, "no current quota reading", False
+    # Only the provider's main limit: other buckets are other models' limits.
+    windows = [w for w in provider.get("windows", [])
+               if w.get("status") == "current" and w.get("bucket", provider["id"]) == provider["id"]
+               and w.get("remainingPercent") is not None and w.get("windowMinutes", 0) <= 10080]
+    weekly = next(((float(w["remainingPercent"]), w.get("resetsAt"))
+                   for w in windows if w.get("windowMinutes") == 10080), None)
     if weekly is None:
-        return False, None, None, "weekly window not reported"
+        return False, None, None, "weekly window not reported", False
+    used_up = [w.get("resetsAt") for w in windows if float(w["remainingPercent"]) < USED_UP]
+    if used_up:
+        known = [r for r in used_up if r]
+        return False, weekly[0], (max(known) if known else None), "used up", False
+    if weekly[1] and 0 < weekly[1] - now <= NO_FLOOR_HOURS * 3600:
+        return True, weekly[0], now, "ok; weekly reset within 32 h", False
+    blocked_until = [w.get("resetsAt") for w in windows if float(w["remainingPercent"])
+                     < (WEEKLY_FLOOR if w.get("windowMinutes") == 10080 else SHORT_FLOOR)]
     if blocked_until:
         # Owner rule: below the floors a seat stays eligible while its provider
         # reports rate-limit reset credits; the owner resets the limits, nothing
         # here spends a credit.
         if (provider.get("resetCredits") or 0) > 0:
-            return True, weekly[0], now, "below floor; reset credits available"
+            return True, weekly[0], now, "below floor; reset credits available", True
         known = [r for r in blocked_until if r]
-        return False, weekly[0], (max(known) if known else None), "below floor"
-    return True, weekly[0], now, "ok"
+        return False, weekly[0], (max(known) if known else None), "below floor", False
+    return True, weekly[0], now, "ok", False
 
 
 def open_audit_issues(repo_dir, issues_file):
@@ -192,9 +195,9 @@ def plan(args, quota, reframe_dir, now):
 
     seats = {}
     for quota_id, seat in SEATS.items():
-        ok, weekly, eligible_at, note = seat_status(providers.get(quota_id), now)
+        ok, weekly, eligible_at, note, credited = seat_status(providers.get(quota_id), now)
         seats[quota_id] = {**seat, "eligible": ok, "weekly_remaining": weekly,
-                           "eligible_at": eligible_at, "note": note}
+                           "eligible_at": eligible_at, "note": note, "credited": credited}
     result = {"invoker": invoker, "auditor_thread": auditor_name, "seats": seats}
 
     eligible = [k for k, s in seats.items() if s["eligible"]]
@@ -216,7 +219,8 @@ def plan(args, quota, reframe_dir, now):
         )
         return result
 
-    choice = max(eligible, key=lambda k: seats[k]["weekly_remaining"])
+    # In order of preference; one above its floors before one eligible only through reset credits.
+    choice = min(eligible, key=lambda k: seats[k]["credited"])
     seat = seats[choice]
     brief = Path(args.brief_file).read_text(encoding="utf-8").strip()
     issues, issues_note = open_audit_issues(args.repo_dir, args.issues_file)
@@ -232,7 +236,7 @@ def plan(args, quota, reframe_dir, now):
         result["decision"] = "launch"
         calls.append({"tool": "open_thread", "args": {
             "name": auditor_name, "provider": seat["provider"], "model": seat["model"],
-            "reasoning_effort": EFFORT, "prompt": (
+            "reasoning_effort": EFFORT, "reason": "owner", "prompt": (
                 f"You are {invoker}'s persistent pre-deployment auditor. Later audits arrive as messages "
                 "and cover only what changed since the previous audited deployment.\n\n" + brief)}})
     else:

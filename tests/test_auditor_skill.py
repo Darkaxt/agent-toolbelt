@@ -64,8 +64,8 @@ class AuditorSkillTests(unittest.TestCase):
             self.assertIn(phrase, text)
         self.assertNotIn("/10", text)
 
-    def test_launch_picks_seat_with_more_weekly_quota(self):
-        result = self.run_plan(provider("codex", window(80, 50)), provider("claude", window(40, 20)))
+    def test_astra_goes_first_even_with_less_weekly_quota(self):
+        result = self.run_plan(provider("codex", window(40, 50)), provider("claude", window(80, 20)))
         self.assertEqual(result["decision"], "launch")
         call = result["calls"][0]
         self.assertEqual(call["tool"], "open_thread")
@@ -115,20 +115,20 @@ class AuditorSkillTests(unittest.TestCase):
         self.assertEqual(result["calls"][0]["args"]["model"], "fable")
 
     def test_defer_to_earliest_reset_date(self):
-        result = self.run_plan(provider("codex", window(20, 50)), provider("claude", window(10, 20)))
+        result = self.run_plan(provider("codex", window(20, 50)), provider("claude", window(10, 40)))
         self.assertEqual(result["decision"], "defer")
         call = result["calls"][0]
         self.assertEqual(call["tool"], "schedule_task")
         self.assertEqual(call["args"]["name"], "Audit demo")
         self.assertTrue(call["args"]["rrule"].endswith(";COUNT=1"))
         from datetime import datetime
-        when = datetime.fromtimestamp(NOW + 20 * 3600 + 300)
+        when = datetime.fromtimestamp(NOW + 40 * 3600 + 300)
         self.assertIn(f"BYMONTHDAY={when.day};BYHOUR={when.hour};BYMINUTE={when.minute}", call["args"]["rrule"])
 
     def test_reset_credits_keep_a_below_floor_seat_eligible(self):
         codex = provider("codex", window(10, 50))
         codex["resetCredits"] = 2
-        result = self.run_plan(codex, provider("claude", window(5, 20)))
+        result = self.run_plan(codex, provider("claude", window(5, 50)))
         self.assertEqual(result["decision"], "launch")
         self.assertEqual(result["calls"][0]["args"]["model"], "gpt-6.3-astra")
 
@@ -138,13 +138,25 @@ class AuditorSkillTests(unittest.TestCase):
         (task / "automation.toml").write_text(
             f'name = "Audit demo"\nstatus = "ACTIVE"\nrrule = "FREQ=MONTHLY;COUNT=1"\ntarget_thread_id = "{SESSION}"\n',
             encoding="utf-8")
-        result = self.run_plan(provider("codex", window(20, 50)), provider("claude", window(10, 20)))
+        result = self.run_plan(provider("codex", window(20, 50)), provider("claude", window(10, 40)))
         self.assertEqual(result["decision"], "pending")
         self.assertEqual(result["calls"], [])
 
     def test_unknown_quota_is_not_full(self):
-        result = self.run_plan(provider("codex", state="stale"), provider("claude", window(10, 20)))
+        result = self.run_plan(provider("codex", state="stale"), provider("claude", window(10, 40)))
         self.assertEqual(result["decision"], "defer")
+
+    def test_floors_are_lifted_in_the_last_32_hours_but_not_for_a_used_up_window(self):
+        for hours, codex_left, expected in ((31, 3, "launch"), (33, 3, "defer"), (31, 0, "defer")):
+            with self.subTest(hours=hours, left=codex_left):
+                result = self.run_plan(provider("codex", window(codex_left, hours)), provider("claude", window(5, 90)))
+                self.assertEqual(result["decision"], expected)
+
+    def test_seat_above_its_floors_goes_before_one_on_reset_credits(self):
+        codex = provider("codex", window(10, 50))
+        codex["resetCredits"] = 1
+        result = self.run_plan(codex, provider("claude", window(60, 50)))
+        self.assertEqual(result["calls"][0]["args"]["model"], "fable")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,109 @@
+---
+name: worker
+description: Use inside a Reframe thread before handing bounded work to a worker - mechanical edits, searches, isolated tests, reproductions, bulk reading, independent checks - and when a worker's report arrives. Reframe picks the provider from the subscription quota (request_worker); this skill covers what to hand over, the brief, checking the delivery, effort and retries, and cleaning up. Not for auditors (auditor skill), reviewers or service threads.
+---
+
+# Worker
+
+A worker is one Reframe thread for one bounded task. You keep the requirements and the
+result; it does the legwork. Reframe chooses who runs it, so the choice follows the quota
+and not a guess.
+
+## Hand over or keep
+
+- **Hand over:** mechanical edits, searches, isolated tests, reproductions, bulk reading
+  and summaries, independent verification, an implementation whose design is settled.
+- **Keep:** requirements, architecture, integration, final verification, releases and
+  everything addressed to the owner.
+- **Do it yourself** when writing the brief takes longer than the work, or when the work
+  needs most of what you already know. For a short lookup on your own model, use your
+  client's own subagent.
+- A component with a service thread goes to that thread, not to a worker.
+- Workers open nothing. A worker that needs more hands reports back.
+
+## Open it: request_worker
+
+Write the brief to a file in your task's scratch folder, then call Reframe's
+`request_worker` (Reframe 0.11.0-claudegpt.255 and later):
+
+```text
+request_worker { name: <short, unique>, brief_file: <absolute path>,
+                 folder: <its project's folder, optional>, reasoning_effort: <low if omitted>,
+                 goal: <condition checkable from real state, for a batch, optional> }
+```
+
+Reframe reads the quota at that moment, picks the provider and its top regular model, puts
+the worker's limits and the reporting rule above your brief, and opens the thread. The answer
+names the provider and why, with the figures ("Gemini: 95% left, resets in 19 h"); so does
+the thread's row. What it applies:
+
+- Workers rotate between Gemini and Claude, spread over both when several work at once. A
+  weekly reset within 2 days goes first, soonest first, as quota left at a reset is lost;
+  otherwise the most weekly quota left per day until the reset.
+- There is no minimum: a provider is out only while one of its windows is used up.
+- OpenAI is kept for the auditor and is taken only when both others are used up.
+- At most three of your workers work at the same time. One that has stopped and waits for
+  your review does not count.
+- Without a readable quota it guesses nothing: call again, or name a provider with a reason.
+
+**Name a provider only for an exception**, with `reason`:
+
+| `reason` | When |
+|---|---|
+| `owner` | the owner named the provider or model for this task |
+| `image` | new images: GPT's image model; refinement passes: Gemini |
+| `browser` | the work needs a browser that only one provider's rule covers |
+| `refusal` | a policy refusal: same effort on Claude (`opus`); if that refused or is used up, `openai` with model `gpt-6-sol-daybreak` |
+
+Never reword a request to get past a refusal. If both refuse, tell the owner.
+
+`open_thread` is for the rest and needs its own `reason`: `owner`, `service` or `reviewer`.
+
+Without the tool (an older Reframe), read the quota (subscription-quota skill), apply the rules
+above, write one line with the provider and the figures, and call `open_thread`.
+
+## The brief
+
+It knows nothing of your conversation. Reframe adds who opened it, that it opens nothing and
+that it reports with message_thread. You write:
+
+- **Task:** the outcome and the acceptance criteria, each checkable.
+- **Where:** absolute paths, branch or worktree. Two threads never edit the same checkout:
+  give it its own worktree or files.
+- **Known already:** the decisions, facts and dead ends you have, with file and line. This
+  saves more than any effort setting.
+- **Not to touch:** paths, other repositories, credentials, live state.
+- **Rules:** the gates its commands need, where builds run, whether it may commit and push.
+- **Scratch:** one exact folder.
+- **Report:** the result and where it is, the evidence (commands, output, file and line), each
+  decision it took, every temporary file, branch, worktree or gate ticket, and what
+  surprised it.
+
+A Gemini worker loads skills from `~/.agents/skills` only. When any worker may land there
+and needs a skill, check that it is in that folder first (reframe-threads, "Sharing skills").
+
+## While it works
+
+Do independent work or end your turn; the report arrives as a message. Don't poll. Steer it
+with message_thread, in one message with everything you have. If a message changes the
+task, say what is replaced.
+
+## Check the delivery
+
+1. Look at the result itself: the diff, the files, the test or CI output. The report is a
+   claim; a worker's confidence, or "not installed", decides nothing.
+2. Compare it with every acceptance criterion, then with what you know and the brief left out.
+3. Send all corrections together, numbered, each with how it fails.
+
+**Effort and retries are your call**, as projects differ, and the project's own instructions go
+first. Reframe neither changes nor counts them. The default ladder: start at `low`; when a result
+fails because the task is complex, retry once at `medium` (set_thread_model keeps the
+conversation); after that, take the task over. When it failed for missing context, write a
+better brief instead. The ladder belongs to the task: a fresh worker on another provider does
+not restart it.
+
+## Finish
+
+Once the delivery is accepted: keep the lessons worth keeping, clean its scratch, branches,
+worktrees and gate tickets, and delete the thread with close_thread (`action: "delete"`), several
+in one call. Follow reframe-threads, "Finishing a delegation".

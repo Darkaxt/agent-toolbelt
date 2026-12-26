@@ -1,0 +1,6 @@
+interface:
+  display_name: "Worker"
+  short_description: "Hand bounded work to a worker thread; Reframe picks the provider by quota."
+  default_prompt: "Use $worker before handing bounded work to another thread: write a self-contained brief to a file, open it with request_worker and no provider unless an exception applies, check the delivery against the acceptance criteria yourself, then clean up and delete the thread."
+policy:
+  allow_implicit_invocation: true

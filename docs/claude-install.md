@@ -25,6 +25,7 @@ Each runtime family ships its own self-contained local marketplace with one plug
 
 - Specification-Gated Implementation: `families/spec-gated-implementation/codex/skills/spec-gated-implementation`
 - Auditor: `families/auditor/codex/skills/auditor`
+- Worker: `families/worker/codex/skills/worker`; copy the same folder to the Claude, Codex and `~/.agents/skills` roots.
 - Byparr fetch: `families/byparr-fetch/codex/skills/byparr-fetch`; copy the same folder to the Claude, Codex and `~/.agents/skills` roots and set `BYPARR_URL` in the user environment. Standard-library Python script.
 - Craft: `families/craft/codex/skills/craft`; copy the same folder to the Claude, Codex and `~/.agents/skills` roots (Gemini threads need the last). Instruction-only.
 - D-Temp Maintenance: `families/d-temp-maintenance/codex/skills/d-temp-maintenance`; use the identical canonical skill with the installed transactional-cleanup helper.
