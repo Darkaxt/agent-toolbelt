@@ -1,9 +1,9 @@
 ---
 name: spec-gated-implementation
-description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
+description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, track each stage and bug as a GitHub issue, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.5.4"
+  version: "0.6.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -53,7 +53,40 @@ component-only validation stages. If existing stage boundaries conflict with the
 specification, reconcile them without weakening criteria or pulling unrelated
 later-stage scope into the current stage.
 
-Keep a cumulative reconciliation ledger in the plan or a nearby status artifact. It must show satisfied requirements, blockers, tracked deferrals, and verification evidence for each stage.
+### Track Status In GitHub Issues, Never In The Plan
+
+The specification says what is required and the plan says how the work is divided.
+Neither holds status: no checkmarks, percentages, dates, "done" or "next" notes,
+or progress logs. Status written into plan entries goes stale, contradicts itself
+and cannot be picked up after a compaction or handover. The issues are the only
+record of status, called the **stage issue** below.
+
+- **Set up when the plan is agreed, before implementing:** one milestone per plan
+  and one issue per stage, labelled `stage` (create missing labels). Search for
+  existing issues first. The body links the specification and plan and holds the
+  objective, dependencies, the required evidence, and one checkbox per acceptance
+  criterion with its requirement ID.
+- **Status:** open without a status label is not started, `stage:active` is the one
+  ACTIVE stage, `stage:blocked` is BLOCKED, closed is verified complete.
+- **Current state:** keep a short `Current state` section at the top of the body and
+  edit it in place: what is done, what remains, the next action. Update it at
+  meaningful checkpoints and always before pausing or handing over.
+- **History goes in comments:** rulings, failures and their causes, source readiness,
+  verification evidence. Tick a criterion only with its evidence in a comment.
+- **Bugs** found along the way get their own issue, linked to the stage issue when
+  they affect it. One fixed at once within the stage needs only its commit.
+- **Closing:** only after the stage's reconciliation passes, with a comment naming the
+  commits and evidence. Reopen the issue if a later regression invalidates it.
+- **Resuming** after a compaction, handover or pause: read the milestone's open issues
+  and the active stage issue first, then check them against the repository.
+- **One writer:** the thread that owns the plan updates stage issues; workers report
+  to it. In a public repository keep local paths, credentials, private data and
+  other projects out of issues.
+
+Without a GitHub remote, create a private repository when standing instructions
+allow it. Otherwise keep one separate status file with the same content, never the
+plan. For an existing plan that carries status, move the status into issues once,
+checked against the actual code, and delete it from the plan.
 
 Plan source implementation separately from compiled acceptance. By default,
 compilation and executable application validation wait until **all required source
@@ -69,9 +102,8 @@ For an existing plan, record the user's timing instruction before reconciling
 criteria; do not silently waive an existing criterion, mark an unverified stage
 COMPLETE, fabricate a BLOCKED stage, or open parallel stages to escape it.
 
-Use the existing ledger's concise current state at meaningful integration
-checkpoints. Do not create a new document, artificial stage or checkpoint report
-for each component or small edit.
+Update the stage issue at meaningful integration checkpoints. Do not create a new
+document, artificial stage, issue or checkpoint report for each component or small edit.
 
 For a manager's first work on a product, commit the specification and plan and run
 the auditor skill's approach audit on them before implementing. Its findings revise
@@ -96,7 +128,7 @@ For every stage:
 3. Check source-stage criteria by inspection. Open the compilation boundary below only after the stage's source reconciliation; then validate the integrated outcome against its assigned criteria and inspect actual evidence.
 4. Re-read the authoritative specification, not only the plan.
 5. Compare the delivered behavior and evidence with every applicable requirement.
-6. Update the reconciliation ledger and classify every required gap as a `blocker` or `tracked_deferral`.
+6. Update the stage issue and classify every required gap as a `blocker` or `tracked_deferral`.
 7. Resolve all blockers, rerun verification where needed within the compilation boundary, and reconcile again before ordinary advancement.
 8. Complete deferrals in their assigned stages, before dependent work needs them.
 9. Perform the stage-closure refactoring assessment below before ordinary advancement; resolve any current-acceptance finding within the current stage.
@@ -106,7 +138,7 @@ Do not pass a stage merely because its tasks were checked off. The stage passes 
 ### Rulings, Not Stalls
 
 Conflicts, ambiguities and plan defects that the specification does not settle
-are yours to decide; do not stop to ask. Record each one in the ledger as
+are yours to decide; do not stop to ask. Record each one in a stage issue comment as
 `Ruling: <what you decided> - <why> - <what it costs if wrong>` and continue.
 A deviation from the plan without a ruling is a decision made in secret. Stop
 and ask only for an irreversible or destructive action, a security-sensitive
@@ -156,7 +188,7 @@ make a patch appear efficient.
 ### Compilation Boundary And Original Tickets
 
 Before a stage's first build, reconcile that stage's complete implementation against
-the authoritative specification. Record once in the existing ledger:
+the authoritative specification. Record once in a stage issue comment:
 
 - the exact project/scope and stable source-stage IDs from the agreed plan;
 - required behavior, platform guards, wiring, dependencies and integrations now
@@ -210,7 +242,7 @@ failed (observed cause and remaining correction), or verified (applicable result
 Only verified acceptance closes the stage. Never claim finished implementation
 while known wiring/platform/integration work remains, report an old green result
 as current, or repeat a stale completion claim while doing more implementation.
-Correct an invalidated earlier claim immediately and update the existing ledger.
+Correct an invalidated earlier claim immediately and update the stage issue.
 When status is unchanged, say so; compilation time is not delivered progress.
 
 Instruction validation and ticket admission do not prove that another active
@@ -223,7 +255,7 @@ once at its closure boundary, and once at final reconciliation. This is a
 lightweight assessment, not automatic refactoring. Reuse an unchanged assessment
 at final reconciliation; do not repeat an audit or create a new report merely
 because the stage or task is closing. Record evidence and the scheduling decision
-in the existing reconciliation ledger. No material finding means advance normally
+in the stage issue. No material finding means advance normally
 without a consolidation stage.
 
 Limit inspection to the implemented scope and known upcoming dependencies. Look
@@ -256,7 +288,7 @@ of a relevant bottleneck and existing authorization, or an explicit requirement.
 
 Verify the complete consolidation outcome, not each internal edit. Do not validate
 individual cleanup edits as checkpoints. Revalidate affected complete workflows
-and update invalidated evidence in the ledger; reuse unaffected applicable evidence.
+and update invalidated evidence in the stage issue; reuse unaffected applicable evidence.
 There are no unrelated full-suite reruns or new approval/delegation requirements.
 
 ## 5. Classify Gaps Correctly
@@ -288,7 +320,8 @@ ACTIVE stage, including after parking.
 ### Tracked Deferral
 
 A `tracked_deferral` is required work assigned to a specifically named later stage.
-Record its exact requirement, reason, destination stage, and verification method.
+Record its exact requirement, reason, destination stage, and verification method:
+add it as a checkbox to the destination stage's issue and link it from the current one.
 It is valid only when current-stage acceptance criteria do not depend on it and
 the move preserves the specification, integration and verification requirements.
 Otherwise it is an advancement blocker, not a deferral.
@@ -306,13 +339,13 @@ Before claiming the plan complete:
 
 1. Complete every required blocker and tracked deferral in its assigned stage or a justified named remediation stage.
 2. Re-read and reconcile the full specification.
-3. Confirm `blockers = 0` and `tracked_deferrals = 0`.
+3. Confirm `blockers = 0` and `tracked_deferrals = 0`, with every stage issue in the milestone closed on evidence; then close the milestone.
 4. Inspect end-to-end evidence applicable to the integrated result; run checks where evidence is missing or invalidated or an applicable requirement mandates them.
 5. Perform the final refactoring assessment above, reusing unchanged stage-closure evidence; resolve any required finding under the same blocker/deferral rules, then repeat zero-gap reconciliation and affected verification.
 6. For a non-trivial outcome, get one fresh review of the whole change, as the
     delegation standard defines reviewers (mechanical changes need only your own
     verification). Give the reviewers the specification, the diff or branch, the
-    ledger's `Ruling:` lines and the Review Focus list, and ask them to check each
+    stage issues' `Ruling:` lines and the Review Focus list, and ask them to check each
     Review Focus line deliberately. Grade findings by their effect on a real user;
     fix required ones as blockers, and send a reason back for any you decline.
     When the outcome is deployed, the auditor skill's pre-deployment audit is this
@@ -334,6 +367,6 @@ followed those instructions. Preserve its existing scope, authorization and work
 ## Related Skills
 
 - Use brainstorming when requirements or product direction are still ambiguous; its approved design becomes the specification here.
-- When a stage goes to a worker thread, the brief carries the specification path, the stage's requirements and acceptance criteria, its interfaces and the ledger location. The worker reports done, blocked or missing context with evidence; you verify against the specification before accepting.
+- When a stage goes to a worker thread, the brief carries the specification path, the stage's requirements and acceptance criteria, its interfaces and the stage issue number. The worker reports done, blocked or missing context with evidence; you verify against the specification before accepting.
 - Use systematic-debugging for unexpected behavior or failing verification.
 - Use verification-before-completion before any success claim.
