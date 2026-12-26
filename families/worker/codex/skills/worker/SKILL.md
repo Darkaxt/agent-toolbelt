@@ -15,9 +15,11 @@ and not a guess.
   and summaries, independent verification, an implementation whose design is settled.
 - **Keep:** requirements, architecture, integration, final verification, releases and
   everything addressed to the owner.
-- **Do it yourself** when writing the brief takes longer than the work, or when the work
-  needs most of what you already know. For a short lookup on your own model, use your
-  client's own subagent.
+- **Do it yourself** when the work needs most of what you already know.
+- **Use an inner agent** (your client's own subagent) for a lookup of a few minutes. Use one
+  that is a copy of you, with this conversation (Claude Code's `fork`), for a small side task
+  whose brief would take longer than the work. A copy carries the whole conversation on your
+  model's quota and the owner can't watch it, so use it sparingly.
 - A component with a service thread goes to that thread, not to a worker.
 - Workers open nothing. A worker that needs more hands reports back.
 

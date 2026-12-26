@@ -147,10 +147,18 @@ class AuditorSkillTests(unittest.TestCase):
         self.assertEqual(result["decision"], "defer")
 
     def test_floors_are_lifted_in_the_last_32_hours_but_not_for_a_used_up_window(self):
-        for hours, codex_left, expected in ((31, 3, "launch"), (33, 3, "defer"), (31, 0, "defer")):
+        for hours, codex_left, expected in ((31, 3, "launch"), (31, 0.2, "launch"), (33, 3, "defer"), (31, 0, "defer")):
             with self.subTest(hours=hours, left=codex_left):
                 result = self.run_plan(provider("codex", window(codex_left, hours)), provider("claude", window(5, 90)))
                 self.assertEqual(result["decision"], expected)
+
+    def test_resets_in_milliseconds(self):
+        def ms(left, hours):
+            return {**window(left, hours), "resetsAt": (NOW + hours * 3600) * 1000}
+        result = self.run_plan(provider("codex", ms(3, 31)), provider("claude", ms(5, 90)))
+        self.assertEqual(result["decision"], "launch")
+        result = self.run_plan(provider("codex", ms(3, 50)), provider("claude", ms(5, 90)))
+        self.assertIn(";COUNT=1", result["calls"][0]["args"]["rrule"])
 
     def test_seat_above_its_floors_goes_before_one_on_reset_credits(self):
         codex = provider("codex", window(10, 50))

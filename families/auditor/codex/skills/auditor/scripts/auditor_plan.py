@@ -31,7 +31,6 @@ from pathlib import Path
 
 WEEKLY_FLOOR = 25.0   # owner rule: under 25% weekly the audit waits for the reset
 SHORT_FLOOR = 10.0    # a current short window below this blocks until it resets
-USED_UP = 0.5         # under this a window is used up and always blocks
 NO_FLOOR_HOURS = 32   # owner rule: no floors this close to the weekly reset, as unspent quota is lost
 SEATS = {             # in order of preference
     # quota provider id -> Reframe seat
@@ -54,15 +53,16 @@ def seat_status(provider, now):
     """Return (eligible, weekly_remaining, eligible_at, note, credited) for one quota provider."""
     if provider is None:
         return False, None, None, "no current quota reading", False
-    # Only the provider's main limit: other buckets are other models' limits.
-    windows = [w for w in provider.get("windows", [])
+    # Only the provider's main limit: other buckets are other models' limits. Resets may come in milliseconds.
+    windows = [{**w, "resetsAt": w["resetsAt"] / 1000 if (w.get("resetsAt") or 0) > 1e12 else w.get("resetsAt")}
+               for w in provider.get("windows", [])
                if w.get("status") == "current" and w.get("bucket", provider["id"]) == provider["id"]
                and w.get("remainingPercent") is not None and w.get("windowMinutes", 0) <= 10080]
     weekly = next(((float(w["remainingPercent"]), w.get("resetsAt"))
                    for w in windows if w.get("windowMinutes") == 10080), None)
     if weekly is None:
         return False, None, None, "weekly window not reported", False
-    used_up = [w.get("resetsAt") for w in windows if float(w["remainingPercent"]) < USED_UP]
+    used_up = [w.get("resetsAt") for w in windows if float(w["remainingPercent"]) <= 0]
     if used_up:
         known = [r for r in used_up if r]
         return False, weekly[0], (max(known) if known else None), "used up", False
