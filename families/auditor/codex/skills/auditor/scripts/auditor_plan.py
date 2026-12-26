@@ -254,7 +254,9 @@ def plan(args, quota, reframe_dir, now):
                 f"{args.base} and the code it touches or depends on, and recheck the findings the brief "
                 "lists as still open.\n\n" + brief)}})
         result["thread_status"] = thread.get("status")
-    result.update(reason=f"{seat['label']} has {seat['weekly_remaining']:.0f}% weekly left", calls=calls)
+    left = seat["weekly_remaining"]
+    shown = "under 1%" if 0 < left < 1 else f"{left:.0f}%"
+    result.update(reason=f"{seat['label']} has {shown} weekly left", calls=calls)
     return result
 
 
