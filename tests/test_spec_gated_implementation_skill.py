@@ -35,7 +35,7 @@ class SpecGatedImplementationSkillTests(unittest.TestCase):
         self.assertIn("for every stage", self.skill_text_lower)
         self.assertIn("re-read the authoritative specification", self.skill_text_lower)
         self.assertIn("not only the plan", self.skill_text_lower)
-        self.assertIn("update the reconciliation ledger", self.skill_text_lower)
+        self.assertIn("update the stage issue", self.skill_text_lower)
 
     def test_blockers_are_closed_before_advancing(self):
         self.assertIn("blockers must be fixed before advancing", self.skill_text_lower)
@@ -152,7 +152,7 @@ class SpecGatedImplementationSkillTests(unittest.TestCase):
         text = self.consolidation_text()
         for requirement in ("fully implemented and verified", "final reconciliation",
                             "reuse an unchanged assessment", "not automatic refactoring",
-                            "existing reconciliation ledger", "no material finding"):
+                            "scheduling decision in the stage issue", "no material finding"):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, text)
 
