@@ -174,12 +174,16 @@ delegation standard's premium rule is satisfied):
 | Astra 6.3 | `codex` weekly | provider `openai`, model `gpt-6.3-astra`, effort `high` |
 | Fable | `claude` weekly | provider `claude`, model `fable`, effort `high` |
 
-- A seat is eligible with 25% or more weekly left and no current short window under
-  10%, or, below those floors, while its provider reports rate-limit reset credits
-  (`resetCredits`, Codex only): the owner can reset the limits when they run out.
-  Reframe never spends a credit (0.11.0-claudegpt.230 on). The eligible seat with
-  more weekly left wins. `stale` or `not_reported`
-  readings are unknown, never full.
+- Astra first, Fable second (0.11.0-claudegpt.255 on; before, the seat with more weekly
+  left). A seat is eligible with 25% or more weekly left and no current short window
+  under 10%. In the last 32 hours before its weekly reset these floors don't apply: quota
+  left at a reset is lost, so only a used-up window blocks it.
+- Below the floors a seat also stays eligible while its provider reports rate-limit reset
+  credits (`resetCredits`, Codex only): the owner can reset the limits when they run
+  out. Reframe never spends a credit. A seat above its floors goes before one eligible
+  only through credits.
+- Only windows with `status: current` count; a missing or `not_reported` one is unknown,
+  never full.
 - No eligible seat: defer to the earliest moment one becomes eligible (its window's
   `resetsAt`, plus five minutes). Never a regular-tier substitute.
 - Never open a per-deployment thread (`audit-<project>-<sha>`): each seat keeps one

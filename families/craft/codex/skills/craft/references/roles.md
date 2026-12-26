@@ -1,6 +1,7 @@
 # Role briefs
 
-Fill the `<...>` fields and send each brief as the `prompt` of `open_thread` (for Gemini, as the second turn after
+Fill the `<...>` fields and send each brief as the `prompt` of `open_thread` with `reason: "owner"`, as
+the owner set these roles (for Gemini, as the second turn after
 it answers `ready`). Every brief ends with the reporting paragraph from the reframe-threads skill.
 
 ## Orchestrator (claude / opus)

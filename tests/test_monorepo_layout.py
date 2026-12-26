@@ -148,6 +148,10 @@ EXPECTED_FAMILIES = {
         "runtime": False,
         "has_claude": False,
     },
+    "worker": {
+        "runtime": False,
+        "has_claude": False,
+    },
 }
 
 

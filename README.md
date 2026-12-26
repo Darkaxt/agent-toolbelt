@@ -32,6 +32,7 @@ Start by choosing the one family you actually need:
 | WhatsApp wacli | experimental local WhatsApp access through a curated `wacli` adapter | `families/whatsapp-wacli` | `agent-toolbelt-whatsapp-wacli` |
 | Skills.sh Scout | public skill alternative discovery before creating or expanding skills | `families/skills-sh-scout` | `agent-toolbelt-skills-sh-scout` |
 | Auditor | one flagship pre-deployment audit that validates the change and hunts bugs; deploy only on AUTHORIZE | `families/auditor` | - |
+| Worker | bounded work handed to a Reframe worker thread whose provider follows the subscription quota | `families/worker` | - |
 | Specification-Gated Implementation | staged implementation with repeated specification reconciliation and zero unresolved deferrals at completion | `families/spec-gated-implementation` | - |
 | Operational Recordkeeping | event-scoped reconciliation of existing bills, correspondence, decisions and purchases | `families/operational-recordkeeping` | bundled Python helper |
 
@@ -73,6 +74,7 @@ Public skill names:
 - `skills-sh-scout`
 - `spec-gated-implementation`
 - `auditor`
+- `worker`
 - `operational-recordkeeping`
 
 Read [Publishing and installing from skills.sh](docs/skills-sh.md) before installing account-backed or local-machine skills. Several skills require Windows desktop apps, local CLIs, or explicit user confirmation before visible actions.
