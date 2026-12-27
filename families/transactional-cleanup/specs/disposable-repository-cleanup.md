@@ -37,9 +37,11 @@ the default protection for repositories and Git-tracked files everywhere else.
   retain the existing snapshot and explicit-authority behavior. No recursive
   deletion is introduced.
 
-- Ordinary Temp-folder cleanup excludes a bare repository, at any depth, that
-  serves a live linked worktree outside the folder being removed
-  (`repository_has_external_worktree`).
+- Every route keeps a repository, at any depth, that serves a live linked worktree
+  outside the folder being removed (`repository_has_external_worktree`). A locked
+  registration is live even while its folder is unreachable.
+- A bare repository inside another repository is refused: the enclosing one may
+  track its files.
 
 ## Acceptance Criteria
 

@@ -20,6 +20,7 @@ import subprocess
 from . import filesystem as fs
 from . import retirement
 from . import legacy
+from . import repositories
 from . import git_markers
 from . import worktrees
 
@@ -86,6 +87,7 @@ class Engine:
         self.repo_cache = {}
         self.repo_roots = {}
         self.serving_bare = set()
+        self.nested_services = {}
         self.historyless_cache = {}
         self.historyless_roots = []
         self._protected = None
@@ -460,8 +462,6 @@ class Engine:
         except OSError:
             return False
 
-    HISTORYLESS_ENTRY_LIMIT = 10000
-
     @staticmethod
     def _git_marker_of(path):
         """The outermost .git component of path, or path/.git for a work tree."""
@@ -479,112 +479,24 @@ class Engine:
                 return Path(*path.parts[:index])
         return path
 
-    def _objectless_tree(self, directory, top_level_links_forbidden=True):
-        """Bounded walk that never follows links: False if any object file (or a
-        link) exists under an objects directory, or a top-level commondir/gitdir
-        delegates this Git directory to another repository."""
-        seen, pending = 0, [(directory, False)]
-        while pending:
-            current, in_objects = pending.pop()
-            with os.scandir(current) as entries:
-                for entry in entries:
-                    seen += 1
-                    if seen > self.HISTORYLESS_ENTRY_LIMIT:
-                        return False
-                    name = entry.name.casefold()
-                    if (top_level_links_forbidden and current == directory
-                            and name in {'commondir', 'gitdir'}):
-                        return False
-                    inside = in_objects or name == 'objects'
-                    info = entry.stat(follow_symlinks=False)
-                    if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
-                        if inside:
-                            return False
-                        continue
-                    if stat.S_ISDIR(info.st_mode):
-                        pending.append((Path(entry.path), inside))
-                    elif inside:
-                        return False
-        return True
-
-    @staticmethod
-    def _pointer_within(source, value, scope):
-        target = Path(value.strip())
-        target = fs.canonical(target if target.is_absolute() else source.parent / target)
-        return fs.within(target, scope)
-
-    def _self_contained(self, marker, scope):
-        """True when a Git directory's object store and every work tree it serves
-        lie inside scope: no commondir delegation out of scope, no alternates
-        outside scope, and no linked worktree registered outside scope."""
-        for name in ('commondir', 'gitdir'):
-            pointer = marker / name
-            if os.path.lexists(pointer):
-                if not pointer.is_file() or not self._pointer_within(
-                        pointer, pointer.read_text(encoding='utf-8'), scope if name == 'gitdir' else marker):
-                    return False
-        alternates = marker / 'objects' / 'info' / 'alternates'
-        if os.path.lexists(alternates):
-            for line in alternates.read_text(encoding='utf-8').splitlines():
-                if line.strip() and not line.startswith('#') and not self._pointer_within(
-                        marker / 'objects' / 'x', line, scope):
-                    return False
-        worktrees_dir = marker / 'worktrees'
-        if worktrees_dir.is_dir():
-            for entry in os.scandir(worktrees_dir):
-                gitdir = Path(entry.path) / 'gitdir'
-                if os.path.lexists(gitdir):
-                    target = gitdir.read_text(encoding='utf-8').strip()
-                    if target and not self._pointer_within(gitdir, target, scope):
-                        return False
-        return True
-
-    def _external_worktrees(self, marker, scope):
-        """Live linked worktrees this Git directory serves outside scope. A
-        registration whose work tree no longer exists is stale (git worktree prune
-        would drop it) and does not count; an unreadable one fails closed."""
-        found = []
-        worktrees_dir = marker / 'worktrees'
-        if not worktrees_dir.is_dir():
-            return found
-        for entry in os.scandir(worktrees_dir):
-            gitdir = Path(entry.path) / 'gitdir'
-            try:
-                if not os.path.lexists(gitdir):
-                    continue
-                target = gitdir.read_text(encoding='utf-8').strip()
-                if not target or self._pointer_within(gitdir, target, scope):
-                    continue
-                pointer = Path(target)
-                pointer = pointer if pointer.is_absolute() else gitdir.parent / pointer
-                if os.path.lexists(pointer):
-                    found.append(str(fs.canonical(pointer.parent)))
-            except (OSError, ValueError, UnicodeDecodeError):
-                found.append(entry.path)
-        return found
-
-    @staticmethod
-    def _is_bare_repository(path):
-        """A folder that is itself a Git directory (git init --bare, a mirror):
-        its own HEAD, objects and refs, no .git entry and no delegation elsewhere."""
-        try:
-            return ((path / 'HEAD').is_file() and (path / 'objects').is_dir() and (path / 'refs').is_dir()
-                    and not any(fs.reparse(path / name) for name in ('HEAD', 'objects', 'refs'))
-                    and not os.path.lexists(path / '.git') and not os.path.lexists(path / 'commondir'))
-        except OSError:
-            return False
-
     def _serves_outside_worktree(self, directory):
         """A bare repository whose live linked worktrees lie outside the folder
         being removed: deleting it would break them. .git trees have their own checks."""
         if (not os.path.lexists(directory / 'worktrees')
                 or '.git' in {part.casefold() for part in directory.parts}
-                or not self._is_bare_repository(directory)):
+                or not repositories.is_bare_repository(directory)):
             return False
         try:
-            return bool(self._external_worktrees(directory, self._historyless_root_for(directory) or directory))
+            return bool(repositories.external_worktrees(
+                directory, self._historyless_root_for(directory) or directory))
         except OSError:
             return True
+
+    def _nested_service(self, path, directory, root):
+        """Why a member of an authorized repository root must survive anyway."""
+        nested = repositories.nested_service(path if directory else path.parent, fs.canonical(root),
+                                             self.nested_services)
+        return 'repository_has_external_worktree' if nested else None
 
     def _historyless(self, marker, scope):
         """A .git marker inside scope that carries no object history: a plain
@@ -608,8 +520,8 @@ class Engine:
             # A repository nested strictly inside the authority (a test fixture,
             # a clone made by a finished task) is part of that generated output
             # when nothing outside the scope depends on or supplies its history.
-            return self._objectless_tree(marker) or (
-                marker.parent != scope and self._self_contained(marker, scope))
+            return repositories.objectless_tree(marker) or (
+                marker.parent != scope and repositories.self_contained(marker, scope))
         if not marker.is_file() or marker.stat().st_size > 4096:
             return False
         lines = [line for line in marker.read_text(encoding='utf-8').splitlines() if line.strip()]
@@ -625,7 +537,7 @@ class Engine:
         if inner is not None and inner != marker and fs.within(inner, scope) and inner.is_dir():
             return self._historyless(inner, scope)
         fs.check_chain(target)
-        return target.is_dir() and self._objectless_tree(target, top_level_links_forbidden=False)
+        return target.is_dir() and repositories.objectless_tree(target, top_level_links_forbidden=False)
 
     def _historyless_root_for(self, path, roots=None):
         roots = self.historyless_roots if roots is None else roots
@@ -665,6 +577,7 @@ class Engine:
         self.repo_cache.clear()
         self.repo_roots.clear()
         self.serving_bare.clear()
+        self.nested_services.clear()
         self.historyless_cache.clear()
 
     def git_reason(self, path, directory=None):
@@ -808,23 +721,31 @@ class Engine:
             raise CleanupError('disposable_repository_replaced',
                                'Disposable repository root changed after authorization')
         if require_git:
-            bare = self._is_bare_repository(path)
+            bare = repositories.is_bare_repository(path)
             marker = path if bare else path / '.git'
             try:
                 if not marker.is_dir() or fs.reparse(marker):
                     raise CleanupError('disposable_repository_invalid',
                                        'Only standalone repositories with an internal .git directory '
                                        'and bare repositories are supported')
-                outside = self._external_worktrees(marker, path)
+                outside = repositories.external_worktrees(marker, path)
                 if outside:
                     raise CleanupError(
                         'disposable_repository_has_external_worktree',
                         'The repository serves linked worktrees outside the folder; deleting it would '
-                        'break them. Remove those worktrees first (git worktree remove), then retry: '
+                        'break them. Remove those worktrees first (git worktree remove; unlock and '
+                        'prune a locked one that is gone), then retry: '
                         + ', '.join(outside))
                 if bare:
+                    self._clear_repo_caches()
+                    enclosing = self._repository_for(path.parent)
+                    if enclosing is not None:
+                        # A bare repository tracks nothing: the tracked files here are the enclosing one's.
+                        raise CleanupError('disposable_repository_invalid',
+                                           'The bare repository lies inside another repository, which may track '
+                                           f'its files; use the default kind: {enclosing}')
                     result = subprocess.run(
-                        ['git', '-C', str(path), 'rev-parse', '--is-bare-repository', '--absolute-git-dir'],
+                        ['git', '--git-dir', str(path), 'rev-parse', '--is-bare-repository', '--absolute-git-dir'],
                         capture_output=True, check=True, text=True)
                     lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
                     if len(lines) != 2 or lines[0].casefold() != 'true' or fs.canonical(lines[1]) != path:
@@ -836,53 +757,19 @@ class Engine:
                     capture_output=True, check=True, text=True)
                 lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
                 if ((len(lines) < 2 or fs.canonical(lines[0]) != path or lines[1].casefold() != 'true')
-                        and not self._refless_clone(marker)):
+                        and not repositories.refless_clone(marker)):
                     raise CleanupError('disposable_repository_invalid',
                                        'Git did not identify the exact registered path as a working-tree root')
             except CleanupError:
                 raise
             except subprocess.CalledProcessError as exc:
-                if bare or not self._refless_clone(marker):
+                if bare or not repositories.refless_clone(marker):
                     raise CleanupError('disposable_repository_invalid',
                                        'Git could not verify the disposable repository root') from exc
             except (OSError, ValueError) as exc:
                 raise CleanupError('disposable_repository_invalid',
                                    'Git could not verify the disposable repository root') from exc
         return info['identity']
-
-    # Top-level Git directory entries that name history, staged work or another
-    # repository. Any of them means the directory is not a refless clone.
-    REFLESS_FORBIDDEN = frozenset({'head', 'orig_head', 'fetch_head', 'merge_head', 'packed-refs',
-                                   'index', 'logs', 'worktrees', 'modules', 'commondir', 'gitdir'})
-
-    def _refless_clone(self, marker):
-        """An interrupted clone's .git directory: Git does not recognize it (no
-        HEAD) and no reference names any object it holds (no HEAD, packed-refs or
-        file under refs), so nothing in it is reachable history. Bounded walk that
-        never follows links; any link, staged index or worktree link fails closed."""
-        try:
-            seen, pending = 0, [(marker, False)]
-            while pending:
-                current, in_refs = pending.pop()
-                with os.scandir(current) as entries:
-                    for entry in entries:
-                        seen += 1
-                        if seen > self.HISTORYLESS_ENTRY_LIMIT:
-                            return False
-                        name = entry.name.casefold()
-                        if current == marker and name in self.REFLESS_FORBIDDEN:
-                            return False
-                        info = entry.stat(follow_symlinks=False)
-                        if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
-                            return False
-                        inside = in_refs or (current == marker and name == 'refs')
-                        if stat.S_ISDIR(info.st_mode):
-                            pending.append((Path(entry.path), inside))
-                        elif inside:
-                            return False
-            return True
-        except OSError:
-            return False
 
     def _set_progress(self, connection, transaction, operation, phase, processed=0, total=None, processed_bytes=0):
         connection.execute('''UPDATE transactions SET active_operation=?, progress_phase=?,
@@ -1092,7 +979,7 @@ class Engine:
                 if path == Path(row['workspace']):
                     raise CleanupError('protected_path', reason or 'workspace_root')
                 # A bare repository has no .git entry, so protection() sees a plain folder.
-                if reason != 'repository_root' and (reason or not self._is_bare_repository(path)):
+                if reason != 'repository_root' and (reason or not repositories.is_bare_repository(path)):
                     raise CleanupError('protected_path', reason or 'not_a_repository_root')
                 if path_key(path) not in {path_key(root) for root in roots}:
                     raise CleanupError('disposable_repository_contract',
@@ -1215,7 +1102,9 @@ class Engine:
             git_status = ('generated_git_marker_authorized' if marker_proof else
                           'disposable_repository_authorized' if allow_disposable else
                           (self.git_reason(path, info['directory']) if not info.get('excluded') else None))
-            reason = info.get('excluded') or (None if allow_disposable or marker_proof else git_status)
+            reason = info.get('excluded') or (
+                self._nested_service(path, info['directory'], disposable['path']) if allow_disposable
+                else None if marker_proof else git_status)
             if path == workspace or (str(path) in roots and not registration):
                 reason = reason or 'scan_root'
             allow_reparse = bool(registration and registration['allow_leaf_reparse'])
@@ -1718,6 +1607,8 @@ class Engine:
                     reason = None
                 if not reason and not allow_disposable and not marker_valid:
                     reason = self.git_reason(path, bool(item['directory']))
+                if not reason and allow_disposable:
+                    reason = self._nested_service(path, bool(item['directory']), disposable_root)
                 blocked = worktrees.before_member(item, linked) if linked else None
                 result, count = (('protected', 0) if reason else (blocked, 0) if blocked else
                                  fs.delete_exact(item, dry_run=dry_run, ancestors=ancestors))
