@@ -203,7 +203,7 @@ register --transaction <id> --path <recognized-temp>\validation-clone --kind dis
 Use this authority only when the clone is independently reproducible and the
 evidence establishes why it is disposable. The helper requires the path to be the
 exact scan root, a strict descendant of a recognized Temp root, a normal NTFS/ReFS
-directory, and an exact Git top-level. It rejects
+directory, and an exact Git top-level or bare repository. It rejects
 the active workspace, symlinked repositories, broad Temp roots,
 repositories outside Temp, and roots replaced after authorization. Review includes
 tracked files and `.git` metadata as exact members. New concurrent files still

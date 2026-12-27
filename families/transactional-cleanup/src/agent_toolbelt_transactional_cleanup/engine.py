@@ -85,6 +85,7 @@ class Engine:
         self.db_path = self.root / 'state.sqlite3'
         self.repo_cache = {}
         self.repo_roots = {}
+        self.serving_bare = set()
         self.historyless_cache = {}
         self.historyless_roots = []
         self._protected = None
@@ -562,6 +563,29 @@ class Engine:
                 found.append(entry.path)
         return found
 
+    @staticmethod
+    def _is_bare_repository(path):
+        """A folder that is itself a Git directory (git init --bare, a mirror):
+        its own HEAD, objects and refs, no .git entry and no delegation elsewhere."""
+        try:
+            return ((path / 'HEAD').is_file() and (path / 'objects').is_dir() and (path / 'refs').is_dir()
+                    and not any(fs.reparse(path / name) for name in ('HEAD', 'objects', 'refs'))
+                    and not os.path.lexists(path / '.git') and not os.path.lexists(path / 'commondir'))
+        except OSError:
+            return False
+
+    def _serves_outside_worktree(self, directory):
+        """A bare repository whose live linked worktrees lie outside the folder
+        being removed: deleting it would break them. .git trees have their own checks."""
+        if (not os.path.lexists(directory / 'worktrees')
+                or '.git' in {part.casefold() for part in directory.parts}
+                or not self._is_bare_repository(directory)):
+            return False
+        try:
+            return bool(self._external_worktrees(directory, self._historyless_root_for(directory) or directory))
+        except OSError:
+            return True
+
     def _historyless(self, marker, scope):
         """A .git marker inside scope that carries no object history: a plain
         directory with no object files, or a gitdir pointer whose target is
@@ -628,6 +652,9 @@ class Engine:
                     and not (self._historyless_root_for(marker) is not None
                              and self._historyless(marker, self._historyless_root_for(marker)))):
                 self.repo_roots[key] = directory
+            elif self._serves_outside_worktree(directory):
+                self.repo_roots[key] = directory
+                self.serving_bare.add(directory)
             elif directory.parent == directory:
                 self.repo_roots[key] = None
             else:
@@ -637,6 +664,7 @@ class Engine:
     def _clear_repo_caches(self):
         self.repo_cache.clear()
         self.repo_roots.clear()
+        self.serving_bare.clear()
         self.historyless_cache.clear()
 
     def git_reason(self, path, directory=None):
@@ -645,6 +673,8 @@ class Engine:
         repo = self._repository_for(path if directory else path.parent)
         if repo is None:
             return None
+        if repo in self.serving_bare:
+            return 'repository_has_external_worktree'
         if repo not in self.repo_cache:
             try:
                 result = subprocess.run(['git', '-C', str(repo), 'ls-files', '-z', '--cached'],
@@ -778,11 +808,13 @@ class Engine:
             raise CleanupError('disposable_repository_replaced',
                                'Disposable repository root changed after authorization')
         if require_git:
-            marker = path / '.git'
+            bare = self._is_bare_repository(path)
+            marker = path if bare else path / '.git'
             try:
                 if not marker.is_dir() or fs.reparse(marker):
                     raise CleanupError('disposable_repository_invalid',
-                                       'Only standalone repositories with an internal .git directory are supported')
+                                       'Only standalone repositories with an internal .git directory '
+                                       'and bare repositories are supported')
                 outside = self._external_worktrees(marker, path)
                 if outside:
                     raise CleanupError(
@@ -790,6 +822,15 @@ class Engine:
                         'The repository serves linked worktrees outside the folder; deleting it would '
                         'break them. Remove those worktrees first (git worktree remove), then retry: '
                         + ', '.join(outside))
+                if bare:
+                    result = subprocess.run(
+                        ['git', '-C', str(path), 'rev-parse', '--is-bare-repository', '--absolute-git-dir'],
+                        capture_output=True, check=True, text=True)
+                    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+                    if len(lines) != 2 or lines[0].casefold() != 'true' or fs.canonical(lines[1]) != path:
+                        raise CleanupError('disposable_repository_invalid',
+                                           'Git did not identify the exact registered path as a bare repository')
+                    return info['identity']
                 result = subprocess.run(
                     ['git', '-C', str(path), 'rev-parse', '--show-toplevel', '--is-inside-work-tree'],
                     capture_output=True, check=True, text=True)
@@ -801,7 +842,7 @@ class Engine:
             except CleanupError:
                 raise
             except subprocess.CalledProcessError as exc:
-                if not self._refless_clone(marker):
+                if bare or not self._refless_clone(marker):
                     raise CleanupError('disposable_repository_invalid',
                                        'Git could not verify the disposable repository root') from exc
             except (OSError, ValueError) as exc:
@@ -1048,8 +1089,11 @@ class Engine:
                 if kind != 'disposable-repository' or not regenerated:
                     raise CleanupError('disposable_repository_contract',
                                        'Disposable repository authority requires its artifact kind and --regenerated')
-                if reason != 'repository_root' or path == Path(row['workspace']):
+                if path == Path(row['workspace']):
                     raise CleanupError('protected_path', reason or 'workspace_root')
+                # A bare repository has no .git entry, so protection() sees a plain folder.
+                if reason != 'repository_root' and (reason or not self._is_bare_repository(path)):
+                    raise CleanupError('protected_path', reason or 'not_a_repository_root')
                 if path_key(path) not in {path_key(root) for root in roots}:
                     raise CleanupError('disposable_repository_contract',
                                        'Disposable repository must be an exact transaction scan root')

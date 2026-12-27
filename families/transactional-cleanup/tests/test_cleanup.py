@@ -564,6 +564,77 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(result['ticket_state'], 'applied', result)
         self.assertFalse(repository.exists())
 
+    def bare_repository(self, name='snapshot'):
+        """A bare repository with one commit fetched from a fixture clone."""
+        source = self.disposable_repository(name + '-source')
+        bare = self.root / name
+        subprocess.run(['git', 'init', '--bare', str(bare)], check=True, capture_output=True)
+        subprocess.run(['git', '-C', str(bare), 'fetch', str(source), 'HEAD:refs/heads/kept'],
+                       check=True, capture_output=True)
+        return bare
+
+    def register_disposable(self, path):
+        transaction = self.engine.begin(self.work, [path])['transaction_id']
+        self.engine.register(transaction, path, 'disposable-repository', 'spent snapshot', regenerated=True,
+                             allow_disposable_repository=True)
+        return transaction
+
+    def test_disposable_repository_removes_a_bare_repository(self):
+        bare = self.bare_repository()
+        transaction = self.register_disposable(bare)
+        review = self.engine.review(transaction)
+        self.assertEqual(review['excluded_count'], 0, review)
+        ticket = self.engine.ticket(transaction, review['manifest_sha256'])['ticket_id']
+        self.assertEqual(self.engine.apply(ticket)['ticket_state'], 'applied')
+        self.assertFalse(bare.exists())
+
+    def test_folder_that_is_no_repository_is_refused_with_its_own_reason(self):
+        for label, names in [('plain', ()), ('no-refs', ('objects',))]:
+            folder = self.root / label
+            folder.mkdir()
+            (folder / 'HEAD').write_text('ref: refs/heads/main\n', encoding='utf-8')
+            for name in names:
+                (folder / name).mkdir()
+            with self.assertRaises(CleanupError) as raised:
+                self.register_disposable(folder)
+            self.assertIn('not_a_repository_root', str(raised.exception))
+
+    def test_bare_repository_serving_an_outside_worktree_survives_every_route(self):
+        task = self.root / 'task'
+        task.mkdir()
+        bare = self.bare_repository('task/snapshot')
+        linked = self.root / 'linked'
+        subprocess.run(['git', '-C', str(bare), 'worktree', 'add', str(linked), 'kept'],
+                       check=True, capture_output=True)
+        with self.assertRaises(CleanupError) as raised:
+            self.register_disposable(bare)
+        self.assertEqual(raised.exception.kind, 'disposable_repository_has_external_worktree')
+        for target in (bare, task):
+            with self.subTest(target=target.name):
+                transaction = self.engine.begin(self.work, [target])['transaction_id']
+                self.engine.register(transaction, target, 'temporary', 'spent folder', regenerated=True)
+                review = self.engine.review(transaction)
+                ticket = self.engine.ticket(transaction, review['manifest_sha256'])['ticket_id']
+                self.engine.apply(ticket)
+                subprocess.run(['git', '-C', str(linked), 'fsck'], check=True, capture_output=True)
+                self.assertTrue((bare / 'HEAD').is_file())
+        subprocess.run(['git', '-C', str(bare), 'worktree', 'remove', str(linked)],
+                       check=True, capture_output=True)
+        self.register_disposable(bare)
+
+    def test_bare_repository_and_its_worktree_in_one_folder_go_together(self):
+        task = self.root / 'task'
+        task.mkdir()
+        bare = self.bare_repository('task/snapshot')
+        subprocess.run(['git', '-C', str(bare), 'worktree', 'add', str(task / 'linked'), 'kept'],
+                       check=True, capture_output=True)
+        transaction = self.engine.begin(self.work, [task])['transaction_id']
+        self.engine.register(transaction, task, 'temporary', 'spent folder', regenerated=True)
+        review = self.engine.review(transaction)
+        ticket = self.engine.ticket(transaction, review['manifest_sha256'])['ticket_id']
+        self.assertEqual(self.engine.apply(ticket)['ticket_state'], 'applied', review)
+        self.assertFalse(task.exists())
+
     def interrupted_clone(self, name='plugins'):
         """A clone killed after fetching its pack: .git holds only objects/pack."""
         clone = self.root / name
