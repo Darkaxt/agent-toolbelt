@@ -11,10 +11,13 @@ the default protection for repositories and Git-tracked files everywhere else.
 - Add `disposable-repository` as an artifact kind and
   `register --allow-disposable-repository` as explicit authority.
 - Authority is valid only when all of these conditions hold:
-  - the registration path is an existing standalone Git working-tree root;
-  - `.git` is a real directory inside that root, not a linked-worktree file or
-    reparse point;
-  - Git reports that exact path as the top-level working tree;
+  - the registration path is an existing standalone Git working-tree root, or
+    a bare repository (its own HEAD, objects and refs, no `.git` entry);
+  - for a working tree, `.git` is a real directory inside that root, not a
+    linked-worktree file or reparse point;
+  - Git reports that exact path as the top-level working tree, or as the bare
+    repository itself;
+  - it serves no live linked worktree outside the folder;
   - the path is a strict descendant of a recognized Windows Temp root;
   - the path is an exact transaction scan root, not merely beneath a broader
     scanned parent;
@@ -33,6 +36,12 @@ the default protection for repositories and Git-tracked files everywhere else.
 - Concurrent new files, replacement objects, hard links, and leaf reparse points
   retain the existing snapshot and explicit-authority behavior. No recursive
   deletion is introduced.
+
+- Every route keeps a repository, at any depth, that serves a live linked worktree
+  outside the folder being removed (`repository_has_external_worktree`). A locked
+  registration is live even while its folder is unreachable.
+- A bare repository inside another repository is refused: the enclosing one may
+  track its files.
 
 ## Acceptance Criteria
 

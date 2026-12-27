@@ -1,5 +1,14 @@
 # Transactional Cleanup
 
+Version 0.13.13 accepts a bare repository (`git init --bare`, a mirror) with
+`--kind disposable-repository`. It has no `.git` entry, so it was refused with the
+misleading reason `workspace_root`; a folder that is no repository now says
+`not_a_repository_root`. Every route now keeps a repository, at any depth, whose
+linked worktree lies outside the folder being removed
+(`repository_has_external_worktree`); before, bare repositories and those nested in a
+disposable clone were deleted with the Git data that worktree needs. A locked worktree
+counts as live even while its drive is away.
+
 Version 0.13.11 discards unissued snapshots that nobody will finish, so the state
 database no longer fills with errors. A failed or empty `prepare`/`remove` drops
 its own snapshot immediately; every helper call also discards a one-call `prepare`
