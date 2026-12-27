@@ -55,7 +55,7 @@ the thread's row. What it applies:
 | `owner` | the owner named the provider or model for this task |
 | `image` | new images: GPT's image model; refinement passes: Gemini |
 | `browser` | the work needs a browser that only one provider's rule covers |
-| `refusal` | a policy refusal: same effort on Claude (`opus`); if that refused or is used up, `openai` with model `gpt-6-sol-daybreak` |
+| `refusal` | a policy refusal: same effort on Claude (`opus`); if that refused or is used up, `openai` with model `gpt-6.1-sol-daybreak` |
 
 Never reword a request to get past a refusal. If both refuse, tell the owner.
 

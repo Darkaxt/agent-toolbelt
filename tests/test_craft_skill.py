@@ -42,7 +42,7 @@ class CraftSkillTests(unittest.TestCase):
         self.assertIn("## Driving the reverser", skill)
         for phrase in (
             "`gpt-6.2-sol` `low` -> `gpt-6.2-sol` `medium` -> `gemini-4-neon` `low` -> `gemini-4-neon` `medium` -> redesign the approach",
-            "`gpt-6-sol-daybreak`, at the effort of the rung that refused",
+            "`gpt-6.1-sol-daybreak`, at the effort of the rung that refused",
             "Never `high`",
             "labelled candidate",
         ):
@@ -85,7 +85,7 @@ class CraftSkillTests(unittest.TestCase):
             "stopped without sending you a report",
             "approach-recovery-ledger",
             "daybreak_blue",
-            "gpt-6-sol-daybreak",
+            "gpt-6.1-sol-daybreak",
             "final for that item",
             "redesign the approach",
             "gemini-4-neon",
