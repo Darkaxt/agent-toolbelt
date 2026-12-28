@@ -14,12 +14,15 @@ and not a guess.
 
 ## Hand over or keep
 
-- **Hand over:** mechanical edits, searches, isolated tests, reproductions, bulk reading
-  and summaries, independent verification, an implementation whose design is settled.
+- **Hand over:** mechanical edits, searches, isolated tests, reproductions, bulk reading and
+  summaries, independent verification, an implementation whose design is settled.
 - **Keep:** requirements, architecture, integration, final verification, releases and
   everything addressed to the owner.
-- **Do it yourself** when the work needs most of what you already know. That holds only while
-  you still know it: when a compaction took it and you would read it all again, hand the
+- **A manager** hands over all implementation, wiring and fixes of any size included, and takes a
+  part over only as the last fallback, with a recorded reason: the manager skill has the two
+  cases. Knowing the code already is not one; that knowledge goes in the brief.
+- **A service thread or reviewer** does the work itself when it needs most of what it already
+  knows. When a compaction took that knowledge and it would read it all again, it hands the
   settled parts or the tracing over instead.
 - **Use an inner agent** (your client's own subagent) for a lookup of a few minutes. Use one
   that is a copy of you, with this conversation (Claude Code's `fork`), for a small side task
@@ -105,7 +108,7 @@ task, say what is replaced.
 **Effort and retries are your call**, as projects differ, and the project's own instructions go
 first. Reframe neither changes nor counts them. The default ladder: start at `low`; when a result
 fails because the task is complex, retry once at `medium` (set_thread_model keeps the
-conversation); after that, take the task over. When it failed for missing context, write a
+conversation); after that, take the task over (a manager as its manager skill says). When it failed for missing context, write a
 better brief instead. The ladder belongs to the task: a fresh worker on another provider does
 not restart it.
 

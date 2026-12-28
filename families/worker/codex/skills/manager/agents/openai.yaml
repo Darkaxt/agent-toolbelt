@@ -1,0 +1,6 @@
+interface:
+  display_name: "Manager"
+  short_description: "What a manager thread does itself, and the last-fallback rule for taking over a worker's part."
+  default_prompt: "Use $manager before a manager thread starts, plans or resumes work: keep requirements, architecture, integration, verification, audit and release, hand every implementation part to the service thread that owns the component or else to workers, and take a part over only as the last fallback with a recorded reason."
+policy:
+  allow_implicit_invocation: true

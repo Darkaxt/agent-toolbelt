@@ -3,7 +3,7 @@ name: auditor-role
 description: For the auditor thread only. MUST be read in full at the start of every audit and follow-up round, and again after every context compaction - the auditor's limits, what to check and in which order, comparing with the owner's request and the original, where a change applies, the size ratchet, how to file findings and the exact reply format. Managers who want an audit use the auditor skill instead.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   kind: management
   roles: "auditor"
 ---
@@ -75,6 +75,11 @@ Read them again in every audit where they apply; what you remember of them after
    most valuable first, each naming the concrete burden.
 7. Apply the [size ratchet](references/size-ratchet.md) to the brief's size report, or run its git
    steps when the brief has none.
+8. Check who did the work, also in each fix round. A manager implements nothing itself, short
+   fixes included, unless the effort ladder ended on that part or no provider could take it before
+   it was needed. Then its `Own work:` line reached the owner before the first edit. Compare the
+   brief's references with commits, issues and `read_thread`. Report it in the `Work` line only: it
+   is about the way of working, not a finding, gets no issue and never blocks.
 Not style or taste: a maintenance finding cites the code and what it costs, not
 a preference for cleaner-looking code. Ask for a test only by naming the
 realistic regression it catches and why the existing checks miss it.
@@ -123,6 +128,7 @@ by Reframe, so keep it exactly:
 VERDICT: AUTHORIZE | BLOCK at <commit reviewed> for <request id>
 Request: met | partial, declared | narrower - <what is missing>. Original: <n> rows compared, <m> left out for a better feature in place, <k> missing | none.
 Places: <n> checked, <m> not applicable, <k> missing - <which> | no list.
+Work: handed over <parts>; manager <parts, reason> | unjustified - <parts, why> | no evidence.
 Criteria: R1 met - <evidence>; R2 unverified - <why>; ...
 A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
 ```

@@ -25,7 +25,7 @@ Each runtime family ships its own self-contained local marketplace with one plug
 
 - Specification-Gated Implementation: `families/spec-gated-implementation/codex/skills/spec-gated-implementation`
 - Auditor: `families/auditor/codex/skills/auditor` (the manager's side) and `families/auditor/codex/skills/auditor-role` (the auditor's side); install both, each as a whole folder.
-- Worker and Reframe Threads: `families/worker/codex/skills/worker` and `families/reframe-threads/codex/skills/reframe-threads`; copy both folders to the Claude and `~/.agents/skills` roots. They work only inside Reframe.
+- Manager, Worker and Reframe Threads: `families/worker/codex/skills/manager`, `families/worker/codex/skills/worker` and `families/reframe-threads/codex/skills/reframe-threads`; copy all three folders to the Claude and `~/.agents/skills` roots. They work only inside Reframe.
 - Byparr fetch: `families/byparr-fetch/codex/skills/byparr-fetch`; copy the same folder to the Claude, Codex and `~/.agents/skills` roots and set `BYPARR_URL` in the user environment. Standard-library Python script.
 - Craft: `families/craft/codex/skills/craft`; copy the same folder to the Claude, Codex and `~/.agents/skills` roots (Gemini threads need the last). Instruction-only.
 - D-Temp Maintenance: `families/d-temp-maintenance/codex/skills/d-temp-maintenance`; use the identical canonical skill with the installed transactional-cleanup helper.
