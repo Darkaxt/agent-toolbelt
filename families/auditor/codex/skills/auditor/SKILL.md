@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before starting work on a product or project for the first time or on a feature based on another program (approach audit of the specification and plan), before any deployment of changed behavior, and when the owner says "audit". A deployment is anything that puts new code where the owner uses it - a release, an install or activation, publishing, merging to an auto-deployed branch, and also copying a built binary, add-on, plugin, mod, script or config into the folder or device it runs from (a game or app folder, a tools folder, a phone), including each reinstall in a fix-and-retest loop. One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.9.3"
+  version: "0.10.0"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -137,6 +137,32 @@ listed the old panel and the brief did not ask.)
   nothing in it offers to retire the original. The listed gaps in the program then don't
   block. An incomplete list or a specification narrower than the request still does.
 
+## Everywhere the change applies
+
+A feature is often wired to one path while the others are forgotten, and an improvement
+to one sibling product is not mirrored in the other. The manager settles this before the
+audit; the auditor checks it and is not the first to look. The rules for the list and for
+valid reasons are in spec-gated-implementation, "Everywhere It Applies". The auditor sees
+only the brief, so the brief's Ask carries its part.
+
+- The manager gives the list for each capability the range adds, changes or fixes, and for
+  each distinct change in behavior and each fix taken from upstream (not per commit, not
+  for mechanical edits): every way in and every sibling, with its requirement and check, or
+  the reason it does not apply. For a small fix one line in the brief or commit is the
+  list; never block for its form.
+- **Approach audit:** the list and the planned checks; there is no result yet.
+- **Deployment audit:** each path followed through the source to its result, and the check
+  results that exist. The brief names the checks that wait for the build; the manager runs
+  them before it tells the owner the work is complete, and a source fix goes back as a
+  follow-up round.
+- Blockers: a place where the change applies that is neither done nor validly excused; an
+  unexplained difference between two places for the same action under the same conditions
+  (a difference its permissions, platform or requirements call for is not one); and no
+  list at all. A gap from before that the range does not touch is a should.
+- A partial release may leave places out when the brief, the release notes and the message
+  to the owner all name them. They stay open as tracked deferrals. This never excuses a
+  missing row of an original.
+
 ## Order: audit the source, then build once
 
 The auditor reads source; it needs no build. Building first and auditing after
@@ -267,6 +293,7 @@ The brief stands on its own (reframe-threads template) and carries:
   list of what it offers and its pictures, or "none" ("Work based on an original"). Say
   whether this is an approach audit, a full release or a partial one; for a partial one add
   the text of the release notes and of the message to the owner.
+- **Where it applies:** the list of ways in and siblings ("Everywhere the change applies").
 - **Intent:** the specification, its acceptance criteria, and for
   spec-gated work the stage issues' `Ruling:` lines and the Review Focus list.
 - **Checks already run** with their results, so it does not repeat them, and
@@ -282,15 +309,34 @@ The brief stands on its own (reframe-threads template) and carries:
   1. Compare the change, and the specification, with the owner's request and with the
      original, as in "Work based on an original". Then validate each acceptance
      criterion: met, not met or unverified, with evidence.
-  2. Find bugs in the change.
-  3. Find bugs in code the change calls, replaces or depends on that will bite once
+  2. For each capability the range adds, changes or fixes, and each distinct behavior
+     change or fix taken from upstream, search the source yourself, not limited to the
+     manager's list: where else would a user expect this? Look at every way into the
+     product (window, command line, MCP tools, remote access, automation, service, import
+     and export, restore and retry) and every sibling that does the same job, also those
+     with separate code and no link to the change yet. Compare with the list.
+     - Planned work (an approach audit, or that part of a mixed range): does the plan cover
+       each place and its check? Nothing has to be built.
+     - Source changes: follow each path to its result and read the check results there are.
+       Checks the brief names as waiting for the build are pending, not missing.
+
+     Block on a place that is neither covered nor validly excused, on an unexplained
+     difference for the same action under the same conditions, and on a missing list; one
+     line is enough for a small fix. A gap from before that the range does not touch is a
+     should. Valid reasons: the job does not exist there, it already behaves this way, the
+     platform cannot do it, its permissions exclude it on purpose, or the owner's quoted
+     words leave it out. "Not supported there yet", "upstream didn't touch it" and "later"
+     are none. In a partial release, gaps named in the brief, the release notes and the
+     message to the owner do not block.
+  3. Find bugs in the change.
+  4. Find bugs in code the change calls, replaces or depends on that will bite once
      this ships, including pre-existing ones.
-  4. Check each Review Focus line deliberately.
-  5. Flag maintenance debt in the changed code and the code it touches: duplicated
+  5. Check each Review Focus line deliberately.
+  6. Flag maintenance debt in the changed code and the code it touches: duplicated
      logic, dead or obsolete paths, stacked workarounds, state owned in two places,
      complexity that already makes the next change harder. At most five per audit,
      most valuable first, each naming the concrete burden.
-  6. Apply the size ratchet (below) to the brief's size report, or run its git
+  7. Apply the size ratchet (below) to the brief's size report, or run its git
      steps when the brief has none.
   Not style or taste: a maintenance finding cites the code and what it costs, not
   a preference for cleaner-looking code. Ask for a test only by naming the
@@ -300,6 +346,7 @@ The brief stands on its own (reframe-threads template) and carries:
 ```text
 VERDICT: AUTHORIZE | BLOCK at <commit reviewed> for <request id>
 Request: met | partial, declared | narrower - <what is missing>. Original: <n> rows compared, <m> left out for a better feature in place, <k> missing | none.
+Places: <n> checked, <m> not applicable, <k> missing - <which> | no list.
 Criteria: R1 met - <evidence>; R2 unverified - <why>; ...
 A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
 ```

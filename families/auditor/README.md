@@ -16,6 +16,9 @@ audited deployment is scheduled for the next quota reset.
 For work based on an existing program the auditor compares the change with the owner's own words and
 with that program itself, not only with the specification.
 
+It also checks that a change reached everywhere it applies: every way into the feature and every
+sibling product, against the list the manager makes before the audit.
+
 Only manager threads (opened by the owner) deploy; the auditor thread belongs to
 the manager, and other threads hand their verified changes to it.
 

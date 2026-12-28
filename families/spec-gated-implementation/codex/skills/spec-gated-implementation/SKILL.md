@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, track each stage and bug as a GitHub issue, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -59,6 +59,47 @@ module updates the rows it touches; it needs no new list.
 
 The craft skill does this as a job of its own for a large reference product; its gap
 matrix is this list, under the same rules.
+
+### Everywhere It Applies
+
+A feature wired to one path, or an improvement made in one of two sibling products, is
+unfinished work that looks finished. When you add, change or fix a capability, or take in
+an upstream change, list in the specification every place it applies **before** you
+implement:
+
+- **Ways in:** whatever the product already has for the same job or its result: window,
+  command line, MCP tools, remote access, automation, background service, import and
+  export, restore and retry.
+- **Siblings:** every other game, app, platform, edition or integration in the project
+  that does the same job, also when the request or upstream names only one.
+
+1. **Start from what the user wants to do**, not from the changed code. Ask of every way in
+   and every sibling whether a user could expect this there, then look in the source:
+   command and tool registrations, the code that handles comparable inputs or actions,
+   and the callers. A place that does the same job through separate code and has no link
+   to the change yet is the one most often missed (torrents added to the window, while
+   the MCP and remote downloads took only links).
+2. **Give every place a requirement**, or mark it not applicable with a reason and what
+   you looked at. Good reasons: the job does not exist there; it already behaves this way
+   (name where); the platform cannot do it (say what you checked); its permissions exclude
+   it on purpose; the owner's own words leave it out. "It doesn't support that yet",
+   "upstream didn't touch it", "only one was mentioned", effort or a plan for later is no
+   reason, and a `Ruling:` cannot supply one.
+3. **Share the code** where the places can call the same behavior, and keep each one's
+   permissions and compatibility. Where they cannot, make the matching change in each
+   sibling, adapted to how it works, not copied.
+4. **Plan one focused check per place that has a requirement**: does the user get the
+   result there, not only is it connected. Shared logic is tested once. Before the source
+   audit, follow each path through the source to its result and run what the compilation
+   boundary already allows. Checks that need the build, a package or a device run after
+   it and pass before you call the work complete; a source fix they cause goes back to
+   the auditor.
+
+A place assigned to a later stage is a tracked deferral like any other: open, and required
+before completion. For an upstream merge, make the list for each distinct change in
+behavior and each fix, not per commit, not for mechanical edits, and not once for the whole
+merge. The rule itself adds no new way in and no permission; one the owner asks for is
+ordinary scope. For a small fix the list is one line in the commit or issue.
 
 ## 2. Derive A Compact Staged Plan
 
@@ -188,8 +229,8 @@ Do not pass a stage merely because its tasks were checked off. The stage passes 
 ### Rulings, Not Stalls
 
 Conflicts, ambiguities and plan defects that the specification does not settle
-are yours to decide; do not stop to ask. Leaving out part of an original is not one
-of them (section 1). Record each one in a stage issue comment as
+are yours to decide; do not stop to ask. Leaving out part of an original, or a place
+where the change applies, is not one of them (section 1). Record each one in a stage issue comment as
 `Ruling: <what you decided> - <why> - <what it costs if wrong>` and continue.
 A deviation from the plan without a ruling is a decision made in secret. Stop
 and ask only for an irreversible or destructive action, a security-sensitive
@@ -396,7 +437,8 @@ Before claiming the plan complete:
 6. For a non-trivial outcome, get one fresh review of the whole change, as the
     delegation standard defines reviewers (mechanical changes need only your own
     verification). Give the reviewers the specification, the diff or branch, the
-    stage issues' `Ruling:` lines and the Review Focus list, and ask them to check each
+    list of places where it applies, the stage issues' `Ruling:` lines and the Review Focus
+    list, and ask them to look for places the list misses and to check each
     Review Focus line deliberately. Grade findings by their effect on a real user;
     fix required ones as blockers, and send a reason back for any you decline.
     When the outcome is deployed, the auditor skill's pre-deployment audit is this
