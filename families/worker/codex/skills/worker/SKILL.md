@@ -14,13 +14,12 @@ and not a guess.
 
 ## Hand over or keep
 
-- **Hand over:** mechanical edits, searches, isolated tests, reproductions, bulk reading
-  and summaries, independent verification, an implementation whose design is settled.
-- **Keep:** requirements, architecture, integration, final verification, releases and
-  everything addressed to the owner.
-- **Do it yourself** when the work needs most of what you already know. That holds only while
-  you still know it: when a compaction took it and you would read it all again, hand the
-  settled parts or the tracing over instead.
+- **Hand over:** implementation with its fixes, wiring and tests, mechanical edits, searches,
+  reproductions, bulk reading and summaries, independent verification.
+- **Keep:** requirements, architecture, the split into parts, merging the delivered parts,
+  final verification, releases and everything addressed to the owner.
+- **A manager** takes a part over only as the last fallback, with a recorded reason: the manager
+  skill has the two cases. Knowing the code already is not one; that knowledge goes in the brief.
 - **Use an inner agent** (your client's own subagent) for a lookup of a few minutes. Use one
   that is a copy of you, with this conversation (Claude Code's `fork`), for a small side task
   whose brief would take longer than the work. A copy carries the whole conversation on your

@@ -32,7 +32,7 @@ Start by choosing the one family you actually need:
 | WhatsApp wacli | experimental local WhatsApp access through a curated `wacli` adapter | `families/whatsapp-wacli` | `agent-toolbelt-whatsapp-wacli` |
 | Skills.sh Scout | public skill alternative discovery before creating or expanding skills | `families/skills-sh-scout` | `agent-toolbelt-skills-sh-scout` |
 | Auditor | one flagship pre-deployment audit that validates the change and hunts bugs; deploy only on AUTHORIZE | `families/auditor` | - |
-| Worker | bounded work handed to a Reframe worker thread whose provider follows the subscription quota | `families/worker` | - |
+| Worker | what a manager thread does itself and hands over, and bounded work for a Reframe worker thread whose provider follows the subscription quota | `families/worker` | - |
 | Reframe Threads | messaging, reading, opening and closing other Reframe threads and finishing a delegation | `families/reframe-threads` | - |
 | Specification-Gated Implementation | staged implementation with repeated specification reconciliation and zero unresolved deferrals at completion | `families/spec-gated-implementation` | - |
 | Operational Recordkeeping | event-scoped reconciliation of existing bills, correspondence, decisions and purchases | `families/operational-recordkeeping` | bundled Python helper |
@@ -76,6 +76,7 @@ Public skill names:
 - `spec-gated-implementation`
 - `auditor`
 - `auditor-role`
+- `manager`
 - `worker`
 - `reframe-threads`
 - `operational-recordkeeping`

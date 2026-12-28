@@ -6,6 +6,9 @@ expires first is spent first; OpenAI only when both are used up or for a named r
 and opens the worker. The skill covers what to hand over, the brief, checking the delivery,
 effort and retries, and cleaning up.
 
-The canonical cross-agent skill is `codex/skills/worker`. Copy that folder to the Claude and
-`~/.agents/skills` roots (Gemini threads need the last). It works only inside Reframe, so it is not installed
-for Codex.
+`codex/skills/manager` is the other side: what a manager thread does itself, that implementation goes to
+workers, and the two cases in which it may take a part over as the last fallback.
+
+The canonical cross-agent skills are `codex/skills/worker` and `codex/skills/manager`. Copy both folders to the
+Claude and `~/.agents/skills` roots (Gemini threads need the last). They work only inside Reframe, so they are not
+installed for Codex.

@@ -19,6 +19,8 @@ The brief stands on its own (reframe-threads template) and carries:
   spec-gated work the stage issues' `Ruling:` lines and the Review Focus list.
 - **Checks already run** with their results, so it does not repeat them, and
   any still running (their results follow in the next round).
+- **Who did it:** each implementation part with its worker or service thread. For a part you did
+  yourself, its `Own work:` line (manager skill) with the evidence; small corrections need no line.
 - **Still open:** Reframe appends the repository's open `audit` issues (pass
   `repo_dir`), so the auditor rechecks those instead of re-auditing old code. In
   a project without GitHub, list the open findings from your ledger instead.

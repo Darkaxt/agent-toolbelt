@@ -119,7 +119,7 @@ when the user opened it (.263 on): it hands its changes to its manager and canno
 **Limits.** These are Reframe's hard limits; the delegation standard's role limits are tighter and are the ones to
 follow. Threads opening threads stop 3 levels below the user's thread, and one thread runs at most 6 threads it
 opened at a time; past either, open_thread is refused with a message saying why (wait for a report, close finished
-threads, or do the work yourself). When the new thread's prompt names a git repository another busy thread is editing,
+threads; a manager does not take the part over because of it: manager skill). When the new thread's prompt names a git repository another busy thread is editing,
 Reframe tells you so: give the new thread its own branch or worktree, or files the other does not touch.
 
 The new thread knows **nothing** of your conversation. The prompt must stand on its own:

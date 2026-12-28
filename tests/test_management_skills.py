@@ -7,6 +7,7 @@ FAMILIES = Path(__file__).resolve().parents[1] / "families"
 MANAGEMENT = {
     "auditor": "manager",
     "auditor-role": "auditor",
+    "manager": "manager",
     "reframe-threads": "manager, service, reviewer",
     "spec-gated-implementation": "manager, service",
     "worker": "manager, service, reviewer",
