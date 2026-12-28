@@ -1,6 +1,6 @@
 ---
 name: amazon-cli
-description: Use the local Amazon CLI for Amazon product search, exact model lookup, product specs, comparisons, review/comment extraction, cross-market offers, and managed retail or business sessions. Trigger when Codex needs Amazon marketplace data, same-ASIN price comparisons, deep Amazon reviews, or Amazon session login support.
+description: Use the local Amazon CLI for Amazon product search, exact model lookup, product specs, comparisons, review/comment extraction, cross-market offers, and managed retail or business sessions. Trigger when the agent needs Amazon marketplace data, same-ASIN price comparisons, deep Amazon reviews, or Amazon session login support.
 license: MIT
 compatibility: Windows/local CLI oriented. Requires the agent-toolbelt Python package install; authenticated Amazon workflows require user-managed session setup.
 metadata:
@@ -35,7 +35,7 @@ Do not use this skill when:
 - Prefer read-only commands: `inspect-identifier`, `search`, `similar`, `get`, `compare`, `reviews`, `address inspect`, `offers`, and `cart list`.
 - Run `inspect-identifier <asin-or-url>` before `get`, `offers`, `reviews`, or cart commands when the input is a URL or ambiguous identifier; require `supported=true` and inspect any warnings before proceeding.
 - Run `cart list --marketplace <code> --portal <retail|business>` before `cart add` or `cart remove` when the current cart state is unclear. It is read-only, uses stored managed-session cookies through the normal HTTP client path, must not launch a visible browser, and requires a managed session.
-- Run `session login` only when the user can interact with a headed managed browser. Login completion is auto-detected from Amazon account/header markers; use `--manual-confirm` only as a fallback for unusual flows, and adjust `--login-timeout-sec` if needed. Do not launch interactive login through Codex's captured command runner when the browser must stay open; that runner may clean up child browser processes when the command finishes or is interrupted. For interactive login, start a real visible user-controlled PowerShell window with `Start-Process powershell.exe` and `-NoExit`, then let the user close it after login completes.
+- Run `session login` only when the user can interact with a headed managed browser. Login completion is auto-detected from Amazon account/header markers; use `--manual-confirm` only as a fallback for unusual flows, and adjust `--login-timeout-sec` if needed. Do not launch interactive login through the agent's captured command runner when the browser must stay open; that runner may clean up child browser processes when the command finishes or is interrupted. For interactive login, start a real visible user-controlled PowerShell window with `Start-Process powershell.exe` and `-NoExit`, then let the user close it after login completes.
 - Use `cart add` or `cart remove` only after explicit user approval for one selected ASIN/marketplace, and always include `--confirm-cart-add` or `--confirm-cart-remove`.
 - Browser actions use targeted waits instead of generic `networkidle`; inspect `action_timing_ms`, `wait_strategy`, and `detected_marker` when debugging slow login or cart actions.
 - Never checkout, never buy, never click Buy Now, never submit reviews, and never submit forms beyond explicit login or explicit cart mutation commands.
@@ -103,7 +103,7 @@ The script prints normalized JSON with `ok`, `operation`, `result`, `warnings`, 
 
 ## Interactive session login
 
-Use this only for `session login`, not read-only commands or cart actions. The point is to keep the login browser and owning terminal under user control instead of under Codex's captured command lifecycle.
+Use this only for `session login`, not read-only commands or cart actions. The point is to keep the login browser and owning terminal under user control instead of under the agent's captured command lifecycle.
 
 ```powershell
 $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
