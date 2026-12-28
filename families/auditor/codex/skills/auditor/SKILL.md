@@ -5,7 +5,7 @@ license: MIT
 metadata:
   kind: management
   roles: "manager"
-  version: "0.11.0"
+  version: "0.11.1"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -26,9 +26,9 @@ Review discipline adapted from the `sol-loop` skill in t3dotgg/tstack
 ## Who
 
 Only manager threads deploy, and the auditor belongs to the manager. A manager is a
-thread the owner opened, or moved to the top level of Reframe's sidebar (Reframe
-0.11.0-claudegpt.252 on); service threads, workers and reviewers were opened by
-another thread. They never deploy or run this skill: they hand the verified change
+thread at the top level of Reframe's sidebar. A thread listed under another one is
+none, also when the owner opened it (Reframe 0.11.0-claudegpt.263 on): service
+threads, workers and reviewers never deploy or run this skill: they hand the verified change
 to their manager, with the specification, acceptance criteria, stage issues and check
 results the brief needs, and the manager audits and deploys it. request_audit
 refuses any other thread and names its manager.

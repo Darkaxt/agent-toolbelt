@@ -57,7 +57,11 @@ week (to the manager thread: folders of threads that no longer exist). Do it, th
   worktrees, build output, captures, downloads, old releases already published on GitHub) with transactional-cleanup
   where you have it. Keep deliverables, anything still in use and other threads' folders.
 - To keep a folder out of future rounds (and off the Disk tab's forgotten list), put a file named `.reframe-keep` in
-  it with one line saying why. Use it for folders that must stay, not to skip the tidying.
+  it with one line saying why. Use it for folders that must stay, not to skip the tidying. Give it an end when there is
+  one (.263 on), as its first line, with the reason below: `until: 2027-01-31`, `until: release 1.2.0` (once the
+  folder's own repository has published it) or `keep: last 3` (of the folders beside it whose names differ only in
+  version or date). Without such a line the folder is kept for good. The round names your folders past their end;
+  Reframe deletes none itself.
 - Reply only if something needs the user.
 
 ## A thread's conversation before its last compaction
