@@ -101,7 +101,7 @@ a stage to a service thread, put the issue in the brief: it takes it with `take_
 A delegation is complete only after all four steps, without being asked. **Read
 [finishing](references/finishing.md) when a report or an error notice arrives and before you close a thread.**
 
-1. Check the actual result yourself; send it back or take over when it falls short.
+1. Check the actual result yourself; send it back when it falls short.
 2. Record the lessons worth keeping; tell the user about Reframe bugs.
 3. Clean up everything the work left: scratch, brief files, branches, worktrees, gate tickets.
 4. Delete the thread with `close_thread` (`action: "delete"`, several at once with `names`), and tell the user in one

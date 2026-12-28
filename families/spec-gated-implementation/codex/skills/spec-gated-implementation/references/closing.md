@@ -60,7 +60,8 @@ Before claiming the plan complete:
     verification). Give the reviewers the specification, the diff or branch, the
     list of places where it applies, the stage issues' `Ruling:` lines and the Review Focus
     list, and ask them to look for places the list misses and to check each
-    Review Focus line deliberately. Grade findings by their effect on a real user;
+    Review Focus line deliberately. A manager also names who did each part, as in an audit
+    brief (auditor skill, "Who did it"), and the reviewers check it, also for later fixes. Grade findings by their effect on a real user;
     fix required ones as blockers, and send a reason back for any you decline.
     When the outcome is deployed, the auditor skill's pre-deployment audit is this
     review: give the auditor the same inputs instead of opening a reviewer pair.

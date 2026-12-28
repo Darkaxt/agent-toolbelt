@@ -26,7 +26,8 @@
   to ask: fix the blockers in this release, move large non-blocking fixes to the
   next one under their issues, and say so in your report.
 - **Follow-up rounds** go to the same thread: the fix diff and the finding IDs you
-  addressed or declined (issue numbers where filed). The auditor rechecks only those
+  addressed or declined (issue numbers where filed), and who did each fix, as in the brief
+  ("Who did it"): the fixes go to workers too. The auditor rechecks only those
   findings and the new diff, marks each `resolved` or `still open`, and gives a new
   verdict. Rounds continue until the remaining blockers are closed or deferred; each one costs
   only the fix diff, so there is no round cap and no stop for the owner. A blocker

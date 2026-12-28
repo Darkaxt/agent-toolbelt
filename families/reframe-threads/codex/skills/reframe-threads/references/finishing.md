@@ -14,7 +14,8 @@ second error in a row comes to you as `[Reframe: the Gemini thread "X" you opene
 A delegation is complete only after all four steps. Do them without being asked.
 
 1. **Check the delivery.** Look at the actual result yourself: files, overlays, test or CI output. If it fell short,
-   send a message_thread with what to fix, or take over. Don't close a thread whose work you still need.
+   send a message_thread with what to fix. A manager takes it over only as the last fallback (manager skill);
+   another role as its effort ladder says. Don't close a thread whose work you still need.
 2. **Collect the lessons.** Read its report, plus `read_thread` if the report is thin. Record whatever is worth
    keeping:
    - **What to avoid next time:** a wrong model, a confusing brief, a tool that failed, a step that was slow. Put it

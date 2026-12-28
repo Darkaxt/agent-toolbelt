@@ -12,11 +12,12 @@ layer, is compacted before the first edit and reads it all again.
   done from a few files, and write down the interfaces between them. The stage does not
   change: it is still integrated, built, validated and audited as one. One change to ship
   does not mean one implementer.
-- **Hand the parts over.** A manager gives every implementation part and bulk tracing to
-  workers, and takes one over only as the last fallback (manager skill). Another owner of a
-  stage hands over what its delegation rules allow and does the rest one part after the
-  other. Everyone who edits at the same time, you included, has different files.
-  Architecture, merging the parts and final verification stay with you. Group small related
+- **Hand the parts over.** A manager gives every implementation part and bulk tracing to the
+  service thread that owns the component, or else to workers, and takes one over only as the
+  last fallback (manager skill). Another owner of a stage, such as a service thread, gives a
+  settled part to a worker when its delegation rules allow one and it helps, and does the
+  others itself, one after the other. Everyone who edits at the same time, you included, has different files.
+  Architecture, integration and final verification stay with you. Group small related
   work into one part, so that a brief is worth writing.
 - **Save findings while you read**, after each layer and not only at the end, so that a
   compaction in the middle loses little: files and lines, what they do, decisions, and the
