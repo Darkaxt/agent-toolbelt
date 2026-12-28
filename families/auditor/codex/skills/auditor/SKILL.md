@@ -3,7 +3,7 @@ name: auditor
 description: Managers only. Use before starting work on a product or project for the first time or on a feature based on another program (approach audit of the specification and plan), before any deployment of changed behavior, and when the owner says "audit". A deployment is anything that puts new code where the owner uses it - a release, an install or activation, publishing, merging to an auto-deployed branch, and also copying a built binary, add-on, plugin, mod, script or config into the folder or device it runs from (a game or app folder, a tools folder, a phone), including each reinstall in a fix-and-retest loop. One flagship auditor at high effort validates the feature against its specification, hunts bugs and flags maintenance debt; the deployment is authorized only on its AUTHORIZE verdict, or deferred to the next quota reset when quota is low.
 license: MIT
 metadata:
-  version: "0.9.3"
+  version: "0.10.0"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -137,6 +137,26 @@ listed the old panel and the brief did not ask.)
   nothing in it offers to retire the original. The listed gaps in the program then don't
   block. An incomplete list or a specification narrower than the request still does.
 
+## Everywhere the change applies
+
+A feature is often wired to one path while the others are forgotten, and an improvement
+to one sibling product is not mirrored in the other. The manager settles this before the
+audit; the auditor checks it and is not the first to look. The rules for the list and for
+what counts as a reason are in spec-gated-implementation, "Everywhere It Applies".
+
+- The manager gives the list for each capability the range adds, changes or fixes, and
+  for each upstream change it takes in: every way in and every sibling, with what was
+  done and checked there, or the reason it does not apply. For a small fix that is one
+  line.
+- The auditor searches the source itself for callers, registrations and siblings and
+  compares what it finds with the list. It does this for what the range touches, not for
+  the whole product.
+- Blockers: a place where the change applies that is neither done nor excused by a valid
+  reason, two places that now behave differently for the same action, and no list at all.
+  A gap that was there before and that this range does not touch is a should.
+- A partial release may leave places out under the same terms as a partial release of an
+  original: the brief, the release notes and the message to the owner all name them.
+
 ## Order: audit the source, then build once
 
 The auditor reads source; it needs no build. Building first and auditing after
@@ -267,6 +287,7 @@ The brief stands on its own (reframe-threads template) and carries:
   list of what it offers and its pictures, or "none" ("Work based on an original"). Say
   whether this is an approach audit, a full release or a partial one; for a partial one add
   the text of the release notes and of the message to the owner.
+- **Where it applies:** the list of ways in and siblings ("Everywhere the change applies").
 - **Intent:** the specification, its acceptance criteria, and for
   spec-gated work the stage issues' `Ruling:` lines and the Review Focus list.
 - **Checks already run** with their results, so it does not repeat them, and
@@ -280,8 +301,9 @@ The brief stands on its own (reframe-threads template) and carries:
   the scratch folder you name. No new test suites.
 - **Ask:**
   1. Compare the change, and the specification, with the owner's request and with the
-     original, as in "Work based on an original". Then validate each acceptance
-     criterion: met, not met or unverified, with evidence.
+     original, as in "Work based on an original", and its places with the list, as in
+     "Everywhere the change applies". Then validate each acceptance criterion: met, not
+     met or unverified, with evidence.
   2. Find bugs in the change.
   3. Find bugs in code the change calls, replaces or depends on that will bite once
      this ships, including pre-existing ones.
@@ -300,6 +322,7 @@ The brief stands on its own (reframe-threads template) and carries:
 ```text
 VERDICT: AUTHORIZE | BLOCK at <commit reviewed> for <request id>
 Request: met | partial, declared | narrower - <what is missing>. Original: <n> rows compared, <m> left out for a better feature in place, <k> missing | none.
+Places: <n> checked, <m> not applicable, <k> missing - <which> | no list.
 Criteria: R1 met - <evidence>; R2 unverified - <why>; ...
 A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
 ```
