@@ -1,0 +1,6 @@
+interface:
+  display_name: "Auditor Role"
+  short_description: "What the auditor thread checks and how it reports."
+  default_prompt: "Use $auditor-role at the start of every audit you were asked to do."
+policy:
+  allow_implicit_invocation: true

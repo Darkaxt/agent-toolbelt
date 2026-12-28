@@ -50,14 +50,11 @@ names, folders, goals, the brief template, sharing skills with Gemini, images. W
   you its last turn as `[Reframe: the thread "X" you opened stopped without sending you a report ...]`. Treat that as
   its report. If it messaged you mid-work (a progress note or a question) and then worked on and stopped without
   another message, the notice says it `went on working after its last message to you`: that last turn is its result.
-  This works for Claude, GPT and Gemini threads and survives a Reframe reload. If anything is missing, ask it with
+  If anything is missing, ask it with
   message_thread. The notice says `listed under you` for a thread the user dragged under you.
 - **`expect_report`** on message_thread: omitted, your message to a thread listed under you awaits its report as above;
   `true` to another thread asks for an answer too, and if it stops without one you get only a notice (none of its
   turns, as it is not yours); `false` marks a message that needs no answer (a status note: nothing comes back).
-- If a Gemini thread's turn ends on an error from Google's model server, Reframe has it continue once by itself. A
-  second error in a row comes to you as `[Reframe: the Gemini thread "X" you opened stopped twice in a row on an error
-  ...]`: tell it to go on with message_thread, give the work to another thread, or close it.
 - **To check progress:** use `read_thread` (`name`, optional `turns`, at most 100). The turns arrive later as a message,
   through your inbox when they're long, with the transcript path. Wait for that message: **never browse Reframe's
   `messages` folder** for it. That folder holds every thread's messages; a file there that wasn't named in a message
@@ -86,14 +83,6 @@ This gives JSON for every thread: name, id, provider, model, effort (null: the p
 (`idle`/`busy`/`waiting`/`ended`), folder, and for Gemini its hookFolder. Use it to find a name, or to see whether a
 thread still runs.
 
-## A thread's conversation before its last compaction
-
-Reframe moves the part of a Claude or GPT thread's transcript that Claude Code no longer reads (everything before the
-last compaction except what a resume still needs) to `<transcript folder>/<session id>/history/history.jsonl`, the
-same JSON lines in order; `index.md` beside it lists each moved turn with its time and line. The session id is
-`$CLAUDE_CODE_SESSION_ID`, or the conversationId from list_threads. To find something said earlier, grep that file
-(and the transcript) rather than asking the user. The chat view still shows the whole conversation.
-
 ## Your GitHub stage (update_stage)
 
 A thread that works on a plan stage tracked as a GitHub issue keeps it current with **update_stage** (Reframe
@@ -104,54 +93,16 @@ a stage to a service thread, put the issue in the brief: it takes it with `take_
 
 ## Finishing a delegation (required)
 
-A delegation is complete only after all four steps. Do them without being asked.
+A delegation is complete only after all four steps, without being asked. **Read
+[finishing](references/finishing.md) when a report or an error notice arrives and before you close a thread.**
 
-1. **Check the delivery.** Look at the actual result yourself: files, overlays, test or CI output. If it fell short,
-   send a message_thread with what to fix, or take over. Don't close a thread whose work you still need.
-2. **Collect the lessons.** Read its report, plus `read_thread` if the report is thin. Record whatever is worth
-   keeping:
-   - **What to avoid next time:** a wrong model, a confusing brief, a tool that failed, a step that was slow. Put it
-     in your memory, the project's notes or the brief template.
-   - **Durable facts:** the same places.
-   - **Reframe bugs:** tell the user.
-   - Leave out what is only noise.
-3. **Clean up the trash.** This covers everything the workflow created and no longer needs:
-   - the scratch folders and temp files it reported, and any your own prompt files created for it (e.g. filled-in
-     briefs), removed with the `transactional-cleanup` helper, not plain `rm`;
-   - temporary branches and worktrees;
-   - leftover gate tickets, stopped through their own helpers;
-   - stray outputs in the project that aren't deliverables.
+1. Check the actual result yourself; send it back or take over when it falls short.
+2. Record the lessons worth keeping; tell the user about Reframe bugs.
+3. Clean up everything the work left: scratch, brief files, branches, worktrees, gate tickets.
+4. Delete the thread with `close_thread` (`action: "delete"`, several at once with `names`), and tell the user in one
+   line. Service threads and auditors are kept.
 
-   Keep the deliverables and anything still in use. If the report doesn't list its temporary files, ask the thread
-   with message_thread before deleting it.
-4. **Delete the thread.** Call `close_thread` with `action: "delete"`, and `names: [...]` for several. Use `end`
-   instead only when the user wants to keep it, or when the delivery failed and the transcript is needed. Tell the
-   user in one line what was delivered, what was learned and that the threads are deleted. Service threads are the
-   exception: they are persistent (delegation standard), so keep them and leave them idle or paused.
-
-## close_thread
-
-Close threads when their work is used, or as soon as the user asks.
-
-- `action`: `end` (the default) stops it but keeps it in the list, resumable. `archive` ends it and zips its
-  conversation. `delete` removes it for good, and only works on threads you opened.
-- On threads you opened there's no confirmation popup; on others the user confirms in Reframe.
-- Close several at once with `names: [...]`. **Never send one request per thread.** One message reports the
-  outcome of all of them.
-- You cannot close your own thread.
-- After a delivery the default is `delete` (see "Finishing a delegation"); service threads are kept.
-
-## Weekly Temp cleanup
-
-A message starting with `[Reframe weekly cleanup]` lists Temp folders you made that nobody has touched for at least a
-week (to the manager thread: folders of threads that no longer exist). Do it, then go back to what you were doing:
-
-- Consolidate what is still needed into one folder per task; remove the litter (scratch, temporary clones and
-  worktrees, build output, captures, downloads, old releases already published on GitHub) with transactional-cleanup
-  where you have it. Keep deliverables, anything still in use and other threads' folders.
-- To keep a folder out of future rounds (and off the Disk tab's forgotten list), put a file named `.reframe-keep` in
-  it with one line saying why. Use it for folders that must stay, not to skip the tidying.
-- Reply only if something needs the user.
+A message starting with `[Reframe weekly cleanup]`: the same reference says what to do.
 
 ## Don'ts
 

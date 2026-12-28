@@ -1,6 +1,7 @@
-# Stage-closure refactoring assessment
+# Closing a stage and the plan
 
-Read this when a stage is verified and about to close, and at the final reconciliation.
+Read this when a stage is verified and about to close, and before you call the whole plan complete. "Section"
+numbers mean SKILL.md.
 
 ### Stage-Closure Refactoring Assessment
 
@@ -44,3 +45,35 @@ Verify the complete consolidation outcome, not each internal edit. Do not valida
 individual cleanup edits as checkpoints. Revalidate affected complete workflows
 and update invalidated evidence in the stage issue; reuse unaffected applicable evidence.
 There are no unrelated full-suite reruns or new approval/delegation requirements.
+
+## Complete Only At Zero
+
+Before claiming the plan complete:
+
+1. Complete every required blocker and tracked deferral in its assigned stage or a justified named remediation stage.
+2. Re-read and reconcile the full specification.
+3. Confirm `blockers = 0` and `tracked_deferrals = 0`, with every stage issue in the milestone closed on evidence; then close the milestone.
+4. Inspect end-to-end evidence applicable to the integrated result; run checks where evidence is missing or invalidated or an applicable requirement mandates them.
+5. Perform the final refactoring assessment above, reusing unchanged stage-closure evidence; resolve any required finding under the same blocker/deferral rules, then repeat zero-gap reconciliation and affected verification.
+6. For a non-trivial outcome, get one fresh review of the whole change, as the
+    delegation standard defines reviewers (mechanical changes need only your own
+    verification). Give the reviewers the specification, the diff or branch, the
+    list of places where it applies, the stage issues' `Ruling:` lines and the Review Focus
+    list, and ask them to look for places the list misses and to check each
+    Review Focus line deliberately. Grade findings by their effect on a real user;
+    fix required ones as blockers, and send a reason back for any you decline.
+    When the outcome is deployed, the auditor skill's pre-deployment audit is this
+    review: give the auditor the same inputs instead of opening a reviewer pair.
+    Request it once the source is complete, before the release build and package,
+    which run once after AUTHORIZE (auditor skill, "Order").
+7. Report implementation evidence and any explicit user-approved specification revisions.
+
+Final completion claims and delivery require this gate. Intermediate commits
+remain allowed when applicable instructions permit them; they do not validate
+an incomplete feature or close a stage. Deployment, release and sync follow their
+actual authorization and repository requirements. "Tracked for later" is not completion.
+
+For an existing task after instruction updates, explicitly reread the current
+standing instructions and installed skill before continuing under the changed
+wording. Successful deployment is not proof that an active task has loaded or
+followed those instructions. Preserve its existing scope, authorization and work.

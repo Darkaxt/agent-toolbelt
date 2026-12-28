@@ -1,9 +1,5 @@
 # Size ratchet
 
-Read this when the brief has no size report, or to rule on a size finding or split a file.
-
-## Size ratchet
-
 Large files cost every later change: each agent that edits them reads all of them.
 Debt may not grow, existing debt shrinks on a budget, and no deployment waits for
 an unrelated split.

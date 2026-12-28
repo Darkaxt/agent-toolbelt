@@ -11,7 +11,7 @@ antigravity-cli plugin for model names. The models that exist are the ones `open
 
 | User says | provider | model | reasoning_effort |
 | --- | --- | --- | --- |
-| GPT, Sol, ChatGPT, OpenAI | openai | `gpt-6.2-sol` (or the one named: `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`, and `gpt-6.2-astra` only when named; add `-fast` for the fast variant) | as asked, else omit |
+| GPT, Sol, ChatGPT, OpenAI | openai | `gpt-6.2-sol` (or the one named: `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`, and `gpt-6.3-astra` only when named; add `-fast` for the fast variant) | as asked, else omit |
 | Gemini, Neon | gemini | `gemini-4-neon` | low to xhigh |
 | Hydrogen | gemini | `gemini-4-hydrogen` | low to xhigh |
 | Carbon | gemini | `gemini-4-carbon` | low to high |
@@ -28,7 +28,7 @@ The user's tier names (for "the same on GPT/Gemini/Claude" or "the Gemini equiva
 Terra = Sonnet = Hydrogen, Luna = Haiku = Carbon. Check the model is in `open_thread`'s list first; if not, take the
 nearest listed one in that provider and say so.
 
-**Premium models (Astra `gpt-6.2-astra`, Claude's `fable`, and similar above the top regular tier) burn the user's
+**Premium models (Astra `gpt-6.3-astra`, Claude's `fable`, and similar above the top regular tier) burn the user's
 quotas: never pick them yourself**, not as an equivalent, an upgrade or a fallback. Open a thread on one only when
 the user names it for that task.
 
@@ -154,8 +154,8 @@ Before you open a Gemini thread, list the skills its task needs and check each o
    Don't copy Claude-only skills (background-watchdog, claude-context-*, claudegpt-imagegen, the Agent and Cron ones): their tools
    don't exist in agy. Put the rule they carry into the prompt instead.
 3. **A skill that differs between the two folders:** the `~/.claude/skills` copy is current. Copy it over the
-   other one so they're the same again, unless the `~/.agents` copy is managed by its own installer (a
-   `metadata.version`, as the Coordinator's skills have). Leave those alone.
+   other one so they're the same again, unless the `~/.agents` copy is managed by its own installer, as the
+   Coordinator's gate skills are. Leave those alone.
 4. **One-off guidance that isn't worth a skill:** have the prompt say "read <absolute path>/SKILL.md first". agy can
    read any file.
 

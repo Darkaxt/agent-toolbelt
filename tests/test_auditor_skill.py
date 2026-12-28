@@ -57,7 +57,7 @@ class AuditorSkillTests(unittest.TestCase):
         self.assertIn("#9 [deferred] Slow scan", result["calls"][0]["args"]["prompt"])
 
     def test_skill_text(self):
-        files = [SKILL_ROOT / "SKILL.md", *sorted((SKILL_ROOT / "references").glob("*.md"))]
+        files = sorted(SKILL_ROOT.parent.rglob("*.md"))
         text = " ".join(" ".join(p.read_text(encoding="utf-8") for p in files).split())
         for phrase in ("VERDICT: AUTHORIZE | BLOCK", "no round cap and no stop for the owner",
                        "after that your ruling stands", "audit:deferred", "Never a regular-tier substitute",

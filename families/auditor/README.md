@@ -22,10 +22,9 @@ sibling product, against the list the manager makes before the audit.
 Only manager threads (opened by the owner) deploy; the auditor thread belongs to
 the manager, and other threads hand their verified changes to it.
 
-`SKILL.md` is the short core with the binding rules, meant to stay in context; the files in `references/` hold the
-procedures it points to.
-
-The canonical cross-agent skill is `codex/skills/auditor`. Install that folder in
+Two skills: `codex/skills/auditor` for the manager (when an audit is needed, requesting it, acting on the verdict)
+and `codex/skills/auditor-role` for the auditor thread (limits, checks, issues, reply format). The manager's brief
+names the second one. Each `SKILL.md` is short enough to stay in context. Install both folders in
 Codex or a Claude-compatible personal skill root.
 
 Review discipline adapted from `sol-loop` in t3dotgg/tstack (https://github.com/t3dotgg/tstack).

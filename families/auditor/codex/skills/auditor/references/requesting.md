@@ -1,11 +1,48 @@
-# request_audit in detail
+# Requesting an audit
 
-Read this when the answer of `request_audit` is not `launch` or `wake`, when the tool is missing or
-fails, or when a deferred audit runs.
+## The brief
+
+The brief stands on its own (reframe-threads template) and carries:
+
+- **Role:** "You are the pre-deployment auditor. Before anything else read the auditor-role skill in full
+  (`auditor-role` in your skills folder, or <absolute path of its SKILL.md>), also when you read it before
+  this request or were compacted since: it holds your limits, what to check, the issue rules and the
+  reply format." Give the path you checked exists.
+- **Where:** the absolute repository path, the base commit (last audited deployment)
+  and the head commit or worktree to ship, and the deployment target.
+- **Request:** the owner's own words, and the original the work is based on with the
+  list of what it offers and its pictures, or "none" ([approach audits](approach.md)). Say
+  whether this is an approach audit, a full release or a partial one; for a partial one add
+  the text of the release notes and of the message to the owner.
+- **Where it applies:** the list of ways in and siblings, from "Everywhere the change applies" below.
+- **Intent:** the specification, its acceptance criteria, and for
+  spec-gated work the stage issues' `Ruling:` lines and the Review Focus list.
+- **Checks already run** with their results, so it does not repeat them, and
+  any still running (their results follow in the next round).
+- **Still open:** Reframe appends the repository's open `audit` issues (pass
+  `repo_dir`), so the auditor rechecks those instead of re-auditing old code. In
+  a project without GitHub, list the open findings from your ledger instead.
+- **Out of scope:** what this deployment deliberately does not change.
+- **Scratch:** the exact folder for a throwaway reproduction, and any exception to the limits in the
+  auditor-role skill.
+- **Ask:** only what differs this time, such as a question of your own or a check to leave out. The standing
+  questions are in the auditor-role skill.
+
+## Everywhere the change applies: your part
+
+- Give the list for each capability the range adds, changes or fixes, and for
+  each distinct change in behavior and each fix taken from upstream (not per commit, not
+  for mechanical edits): every way in and every sibling, with its requirement and check, or
+  the reason it does not apply. For a small fix one line in the brief or commit is the
+  list; never block for its form.
+- For a deployment audit, name the checks that wait for the build, and run them before you tell the
+  owner the work is complete. A source fix they cause goes back as a follow-up round.
+- A partial release may leave places out when the brief, the release notes and the message to the owner
+  all name them. They stay open as tracked deferrals.
 
 ## Decide with request_audit
 
-Write the brief (below) to a file in your task scratch folder, then call Reframe's
+Write the brief (above) to a file in your task scratch folder, then call Reframe's
 `request_audit` thread tool (Reframe 0.11.0-claudegpt.225 and later):
 
 ```text

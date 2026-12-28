@@ -146,7 +146,7 @@ class SpecGatedImplementationSkillTests(unittest.TestCase):
             self.assertIn(requirement, self.skill_text_lower)
 
     def consolidation_text(self):
-        text = (SKILL_ROOT / "references" / "stage-closure.md").read_text(encoding="utf-8")
+        text = (SKILL_ROOT / "references" / "closing.md").read_text(encoding="utf-8")
         return " ".join(text.lower().split())
 
     def test_assessment_is_lightweight_not_automatic_refactoring(self):

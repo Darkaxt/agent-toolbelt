@@ -1,16 +1,6 @@
 # Building and validating a stage
 
-Read this before a stage's first build or test run, after a failed build, and before you report a
-stage's state. "Section" numbers mean SKILL.md.
-
-### Source First, Then One Build Per Stage
-
-Plan source implementation separately from compiled acceptance. By default,
-compilation and executable application validation wait until **all required source
-changes and integration of the current stage are ready**, not merely one helper,
-component or partial feature. Each stage ends with its build and validation, so
-problems surface one stage at a time. A smaller verification scope does not open
-this gate early. A user-specified stricter boundary remains binding.
+Read this before a stage's first build or test run and after a failed build. "Section" numbers mean SKILL.md.
 
 ### Cohesive Implementation And Verification
 
@@ -97,17 +87,3 @@ whole-project build. Broaden only for concrete integration risk, invalidated
 evidence or an actual release requirement. Documentation/report changes alone
 do not invalidate a binary; honor real source-stamp/package requirements and
 batch the required final source changes before producing the delivery artifact.
-
-### Truthful Progress
-
-Keep stage status separate from source readiness and validation state. Report
-source implemented but unvalidated, validation running (original operation ID),
-failed (observed cause and remaining correction), or verified (applicable result).
-Only verified acceptance closes the stage. Never claim finished implementation
-while known wiring/platform/integration work remains, report an old green result
-as current, or repeat a stale completion claim while doing more implementation.
-Correct an invalidated earlier claim immediately and update the stage issue.
-When status is unchanged, say so; compilation time is not delivered progress.
-
-Instruction validation and ticket admission do not prove that another active
-chat loaded this skill, obeyed it, or implemented its declared source correctly.

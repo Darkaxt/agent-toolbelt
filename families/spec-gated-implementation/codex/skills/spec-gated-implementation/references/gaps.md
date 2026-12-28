@@ -1,0 +1,43 @@
+# Blockers, parking and deferrals
+
+Read this before you mark a stage BLOCKED, move required work to another stage, or advance with a known gap.
+
+### Blocker
+
+Missing required work has exactly two categories: advancement blockers and
+tracked deferrals. Do not introduce an unclassified unfinished-work bucket.
+
+A blocker is missing work or a defect that prevents:
+
+- a current-stage acceptance criterion from passing;
+- required integration or verification from passing;
+- resolution of a regression or safety failure in the current stage;
+- an assigned prerequisite for dependent work from being satisfied.
+
+A blocker blocks stage completion and ordinary advancement; it does not stop
+implementation inside the stage. Implementable gaps keep the stage ACTIVE.
+Blockers must be fixed before advancing, except for an explicitly justified
+BLOCKED-stage parking transition under standing parking and dependency rules.
+
+BLOCKED status requires an identified condition that cannot presently be resolved,
+not merely unfinished, slow or difficult work. Record the affected criterion,
+reason, internal/external cause, resolution condition and dependent work.
+Parking is not completion: retain every criterion and resume when actionable.
+Do not start dependent work whose prerequisite is unresolved. Keep at most one
+ACTIVE stage, including after parking.
+
+### Tracked Deferral
+
+A `tracked_deferral` is required work assigned to a specifically named later stage.
+Record its exact requirement, reason, destination stage, and verification method:
+add it as a checkbox to the destination stage's issue and link it from the current one.
+It is valid only when current-stage acceptance criteria do not depend on it and
+the move preserves the specification, integration and verification requirements.
+Otherwise it is an advancement blocker, not a deferral.
+
+Deferral changes scheduling only. All required tracked deferrals must be
+implemented in their assigned stage, before dependent work or final completion.
+If real remaining work needs a named remediation stage, add one without opening
+concurrent stages or weakening acceptance. No empty remediation stage is required.
+
+If the work cannot be implemented, keep the plan incomplete unless the user explicitly revises the specification. Reclassifying required work as "out of scope" without that decision is prohibited.
