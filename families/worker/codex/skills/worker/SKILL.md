@@ -15,7 +15,9 @@ and not a guess.
   and summaries, independent verification, an implementation whose design is settled.
 - **Keep:** requirements, architecture, integration, final verification, releases and
   everything addressed to the owner.
-- **Do it yourself** when the work needs most of what you already know.
+- **Do it yourself** when the work needs most of what you already know. That holds only while
+  you still know it: when a compaction took it and you would read it all again, hand the
+  settled parts or the tracing over instead.
 - **Use an inner agent** (your client's own subagent) for a lookup of a few minutes. Use one
   that is a copy of you, with this conversation (Claude Code's `fork`), for a small side task
   whose brief would take longer than the work. A copy carries the whole conversation on your

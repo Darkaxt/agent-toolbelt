@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, track each stage and bug as a GitHub issue, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.9.0"
+  version: "0.10.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -184,6 +184,39 @@ changes and integration of the current stage are ready**, not merely one helper,
 component or partial feature. Each stage ends with its build and validation, so
 problems surface one stage at a time. A smaller verification scope does not open
 this gate early. A user-specified stricter boundary remains binding.
+
+### Keep The Work Smaller Than One Context
+
+A stage may need more source than one conversation can hold. Its owner then reads every
+layer, is compacted before the first edit and reads it all again.
+
+- **Split before the broad read.** When a stage or a round of fixes spans several layers
+  (engine, service, UI), divide its implementation into cohesive parts that can each be
+  done from a few files, and write down the interfaces between them. The stage does not
+  change: it is still integrated, built, validated and audited as one. One change to ship
+  does not mean one implementer.
+- **Hand over or go one by one.** Give a settled part or bulk tracing to a worker when your
+  client's delegation rules allow one and it helps; otherwise do the parts yourself, one
+  after the other. Everyone who edits at the same time, you included, has different files.
+  Architecture, integration and final verification stay with you. Don't cut work so small
+  that briefing costs more than doing it.
+- **Save findings while you read**, after each layer and not only at the end, so that a
+  compaction in the middle loses little: files and lines, what they do, decisions, and the
+  commit you read them at. They go in a comment on the stage issue (on the bug's issue when
+  there is no stage). The next action stays in the one place that holds it, the issue's
+  `Current state` or `update_stage`'s `next`, and points to that comment. Workers and other
+  threads report theirs to the owner of the stage.
+- **After a compaction** reload the mandatory skills, read the issue, and check the saved
+  findings against the current commit, the diff and who is working on what now. Then take the
+  next bounded action you are authorized for: usually an edit, otherwise one specific
+  question, a check or a handoff. Read what that action needs. New evidence is always a
+  reason to read more; not remembering is not.
+- **Change the approach when a broad read repeats.** The sign is that you are about to read
+  the same layers again for the same unresolved action, while your findings, the diff or the
+  summary show it was done before. You need not count compactions. Take one part you can
+  finish from a few files, hand over another, or trace one path at a time and save each
+  result. Rewriting notes is not progress; an edit, a test result, a decision or a new
+  finding is. This needs nobody's approval and skips no skill, check or criterion.
 
 Assign source-stage criteria that can be checked by source inspection, and map
 every compiled/runtime criterion to the validation that closes its stage, after
@@ -460,6 +493,6 @@ followed those instructions. Preserve its existing scope, authorization and work
 ## Related Skills
 
 - Use brainstorming when requirements or product direction are still ambiguous; its approved design becomes the specification here.
-- When a stage goes to a worker thread, the brief carries the specification path, the stage's requirements and acceptance criteria, its interfaces and the stage issue number. The worker reports done, blocked or missing context with evidence; you verify against the specification before accepting.
+- When a stage or a part of one goes to a worker, the brief carries what that work needs and the client's delegation rules allow: its goal and acceptance criteria, files, interfaces, and the findings already saved; add the specification path and the stage issue number where the rules permit project context. The worker reports done, blocked or missing context with evidence; you verify against the specification before accepting.
 - Use systematic-debugging for unexpected behavior or failing verification.
 - Use verification-before-completion before any success claim.
