@@ -80,8 +80,10 @@ current so a compaction or a new thread can resume; role threads never write it.
 - **Bounded items.** Split a study into items one reverser can finish: one area or subsystem, a few checklist
   questions. A large reference (thousands of files) gets several reversers in parallel, split by area, each with
   its own evidence-id prefix (`R2A-`, `R2B-` ...) so their findings never collide.
-- **Escalation ladder.** Every item starts on `gpt-6.2-sol` at `low`: it saves quota, and bounded items usually
-  finish there. Escalate per item, never globally, and start the next item at the bottom again. The two kinds of
+- **Escalation ladder.** The owner set it himself for this role (2026-12-07), so it is a named exception to the
+  delegation standard's worker rotation, retry and refusal rules: open reversers with `open_thread`
+  and `reason: owner`. Every item starts on `gpt-6.2-sol` at `low`: it saves quota, and bounded items
+  usually finish there. Escalate per item, never globally, and start the next item at the bottom again. The two kinds of
   failure take different paths:
   - *Did not deliver* (partial output twice, or a turn that ends with nothing written): end the thread and reopen the
     item on the next rung, `gpt-6.2-sol` `low` -> `gpt-6.2-sol` `medium` -> `gemini-4-neon` `low` -> `gemini-4-neon`

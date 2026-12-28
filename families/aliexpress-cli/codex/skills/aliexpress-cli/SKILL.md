@@ -1,6 +1,6 @@
 ---
 name: aliexpress-cli
-description: Use the local AliExpress CLI for AliExpress product search, item browsing, product detail extraction, reviews/comments, comparison, and optional managed login/session-backed read-only browsing. Trigger when Codex needs clean AliExpress shopping data without page bloat, including descriptions, price details, shipping/free-delivery evidence, seller data, variants, comments, and product links.
+description: Use the local AliExpress CLI for AliExpress product search, item browsing, product detail extraction, reviews/comments, comparison, and optional managed login/session-backed read-only browsing. Trigger when the agent needs clean AliExpress shopping data without page bloat, including descriptions, price details, shipping/free-delivery evidence, seller data, variants, comments, and product links.
 license: MIT
 compatibility: Windows/local CLI oriented; targets user-driven AliExpress shopping discovery with optional managed browser session for logged-in read visibility.
 metadata:
