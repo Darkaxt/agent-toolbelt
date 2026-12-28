@@ -310,19 +310,24 @@ The brief stands on its own (reframe-threads template) and carries:
      original, as in "Work based on an original". Then validate each acceptance
      criterion: met, not met or unverified, with evidence.
   2. For each capability the range adds, changes or fixes, and each distinct behavior
-     change or fix taken from upstream, search the source yourself **before** you read the
+     change or fix taken from upstream, search the source yourself, not limited to the
      manager's list: where else would a user expect this? Look at every way into the
      product (window, command line, MCP tools, remote access, automation, service, import
      and export, restore and retry) and every sibling that does the same job, also those
-     with separate code and no link to the change yet. Then compare with the list and
-     follow each path to its result. Block on a place that is neither done nor validly
-     excused, on an unexplained difference for the same action under the same conditions,
-     and on a missing list; one line is enough for a small fix. Valid reasons: the job does
-     not exist there, it already behaves this way, the platform cannot do it, its
-     permissions exclude it on purpose, or the owner's quoted words leave it out. "Not
-     supported there yet", "upstream didn't touch it" and "later" are none. In a partial
-     release, gaps named in the brief, the release notes and the message to the owner do
-     not block.
+     with separate code and no link to the change yet. Compare with the list.
+     - Planned work (an approach audit, or that part of a mixed range): does the plan cover
+       each place and its check? Nothing has to be built.
+     - Source changes: follow each path to its result and read the check results there are.
+       Checks the brief names as waiting for the build are pending, not missing.
+
+     Block on a place that is neither covered nor validly excused, on an unexplained
+     difference for the same action under the same conditions, and on a missing list; one
+     line is enough for a small fix. A gap from before that the range does not touch is a
+     should. Valid reasons: the job does not exist there, it already behaves this way, the
+     platform cannot do it, its permissions exclude it on purpose, or the owner's quoted
+     words leave it out. "Not supported there yet", "upstream didn't touch it" and "later"
+     are none. In a partial release, gaps named in the brief, the release notes and the
+     message to the owner do not block.
   3. Find bugs in the change.
   4. Find bugs in code the change calls, replaces or depends on that will bite once
      this ships, including pre-existing ones.
