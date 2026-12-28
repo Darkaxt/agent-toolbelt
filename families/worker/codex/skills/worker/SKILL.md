@@ -1,6 +1,6 @@
 ---
 name: worker
-description: Use inside a Reframe thread before handing bounded work to a worker - mechanical edits, searches, isolated tests, reproductions, bulk reading, independent checks - and when a worker's report arrives. Reframe picks the provider from the subscription quota (request_worker); this skill covers what to hand over, the brief, checking the delivery, effort and retries, and cleaning up. Not for auditors (auditor skill), reviewers or service threads.
+description: For managers, service threads and reviewers. Use inside a Reframe thread before handing bounded work to a worker - mechanical edits, searches, isolated tests, reproductions, bulk reading, independent checks - and when a worker's report arrives. Reframe picks the provider from the subscription quota (request_worker); this skill covers what to hand over, the brief, checking the delivery, effort and retries, and cleaning up. Not for opening an auditor (auditor skill), a reviewer or a service thread (reframe-threads skill).
 metadata:
   kind: management
   roles: "manager, service, reviewer"

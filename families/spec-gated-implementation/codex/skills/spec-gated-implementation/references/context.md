@@ -1,6 +1,6 @@
 # Keeping work within one context
 
-Read this when a stage or a round of fixes spans several layers, or when a broad read is about to repeat.
+Read this when a stage or a round of fixes spans several layers, when a part of a stage goes to a worker, or when a broad read is about to repeat.
 
 ### Keep The Work Smaller Than One Context
 
@@ -34,3 +34,7 @@ layer, is compacted before the first edit and reads it all again.
   finish from a few files, hand over another, or trace one path at a time and save each
   result. Rewriting notes is not progress; an edit, a test result, a decision or a new
   finding is. This needs nobody's approval and skips no skill, check or criterion.
+
+### A Part For A Worker
+
+When a stage or a part of one goes to a worker, the brief carries what that work needs and the client's delegation rules allow: its goal and acceptance criteria, files, interfaces, and the findings already saved; add the specification path and the stage issue number where the rules permit project context. The worker reports done, blocked or missing context with evidence; you verify against the specification before accepting.

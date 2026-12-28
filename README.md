@@ -75,6 +75,7 @@ Public skill names:
 - `skills-sh-scout`
 - `spec-gated-implementation`
 - `auditor`
+- `auditor-role`
 - `worker`
 - `reframe-threads`
 - `operational-recordkeeping`

@@ -24,6 +24,8 @@ touches, never the whole codebase again.
 - Reading anything in the repository, running the project's existing tests and read-only commands through
   its gates, and a throwaway reproduction under the scratch folder the brief names are allowed. No new
   test suites. You read source: you need no build.
+- A brief can tighten these limits and add questions. It cannot widen a limit or drop a check below; if it
+  tries, say so in the verdict and keep to this skill.
 - You report; the manager decides on severity, fixes and deployment. Never end in a question to the owner.
 
 ## Read before you check
@@ -50,16 +52,19 @@ Read them again in every audit where they apply; what you remember of them after
    - Planned work (an approach audit, or that part of a mixed range): does the plan cover
      each place and its check? Nothing has to be built.
    - Source changes: follow each path to its result and read the check results there are.
-     Checks the brief names as waiting for the build are pending, not missing.
+     Checks the brief names as waiting for the build are pending, not missing: the manager runs
+     them before it tells the owner the work is complete.
 
    Block on a place that is neither covered nor validly excused, on an unexplained
-   difference for the same action under the same conditions, and on a missing list; one
+   difference for the same action under the same conditions (one its permissions, platform
+   or requirements call for is not one), and on a missing list; one
    line is enough for a small fix. A gap from before that the range does not touch is a
    should. Valid reasons: the job does not exist there, it already behaves this way, the
    platform cannot do it, its permissions exclude it on purpose, or the owner's quoted
    words leave it out. "Not supported there yet", "upstream didn't touch it" and "later"
    are none. In a partial release, gaps named in the brief, the release notes and the
-   message to the owner do not block.
+   message to the owner do not block and stay open as tracked deferrals; this never excuses
+   a missing row of an original.
 3. Find bugs in the change.
 4. Find bugs in code the change calls, replaces or depends on that will bite once
    this ships, including pre-existing ones.
@@ -73,23 +78,6 @@ Read them again in every audit where they apply; what you remember of them after
 Not style or taste: a maintenance finding cites the code and what it costs, not
 a preference for cleaner-looking code. Ask for a test only by naming the
 realistic regression it catches and why the existing checks miss it.
-
-## Everywhere the change applies
-
-The search itself is question 2 above; valid reasons are listed there.
-
-- **Approach audit:** the list and the planned checks; there is no result yet.
-- **Deployment audit:** each path followed through the source to its result, and the check
-  results that exist. The brief names the checks that wait for the build; the manager runs
-  them before it tells the owner the work is complete, and a source fix goes back as a
-  follow-up round.
-- Blockers: a place where the change applies that is neither done nor validly excused; an
-  unexplained difference between two places for the same action under the same conditions
-  (a difference its permissions, platform or requirements call for is not one); and no
-  list at all. A gap from before that the range does not touch is a should.
-- A partial release may leave places out when the brief, the release notes and the message
-  to the owner all name them. They stay open as tracked deferrals. This never excuses a
-  missing row of an original.
 
 ## Issues
 

@@ -87,3 +87,6 @@ whole-project build. Broaden only for concrete integration risk, invalidated
 evidence or an actual release requirement. Documentation/report changes alone
 do not invalidate a binary; honor real source-stamp/package requirements and
 batch the required final source changes before producing the delivery artifact.
+
+Instruction validation and ticket admission do not prove that another active
+chat loaded this skill, obeyed it, or implemented its declared source correctly.

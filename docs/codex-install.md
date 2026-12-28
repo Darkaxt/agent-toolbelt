@@ -27,8 +27,8 @@ Each runtime family ships its own Codex skill bundle. Instruction-only skills us
 - Skroutz CLI: `families/skroutz-cli/codex/skills/skroutz-cli`
 - AliExpress CLI: `families/aliexpress-cli/codex/skills/aliexpress-cli`
 - Specification-Gated Implementation: `families/spec-gated-implementation/codex/skills/spec-gated-implementation`
-- Auditor: `families/auditor/codex/skills/auditor`
-- Worker: `families/worker/codex/skills/worker`; copy the same folder to the Claude, Codex and `~/.agents/skills` roots.
+- Auditor: `families/auditor/codex/skills/auditor` (the manager's side) and `families/auditor/codex/skills/auditor-role` (the auditor's side); install both, each as a whole folder.
+- Worker and Reframe Threads work only inside Reframe, whose threads load them from the Claude and `~/.agents/skills` roots; do not install them for Codex.
 - Byparr fetch: `families/byparr-fetch/codex/skills/byparr-fetch`; copy the same folder to the Claude, Codex and `~/.agents/skills` roots and set `BYPARR_URL` in the user environment. Standard-library Python script.
 - Craft: `families/craft/codex/skills/craft`; copy the same folder to the Claude, Codex and `~/.agents/skills` roots (Gemini threads need the last). Instruction-only.
 - D-Temp Maintenance: `families/d-temp-maintenance/codex/skills/d-temp-maintenance`; copy the same canonical folder to Codex, agents or Claude personal roots. Uses installed transactional-cleanup, not a new runtime.

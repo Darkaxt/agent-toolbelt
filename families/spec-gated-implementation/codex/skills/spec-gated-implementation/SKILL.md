@@ -25,7 +25,7 @@ approvals, delegation, release authority or new scope.
 |---|---|
 | before you write or change a specification or plan, also for work based on an existing program | [planning](references/planning.md) |
 | setting up, taking over or first updating stage issues | [GitHub issues](references/github-issues.md) |
-| a stage spans several layers, or the same broad read is about to repeat | [context](references/context.md) |
+| a stage spans several layers, a part goes to a worker, or the same broad read is about to repeat | [context](references/context.md) |
 | before a stage's first build or test run, and after a failed one | [build and validate](references/build-and-validate.md) |
 | a required gap stays open past its stage, or a stage cannot go on | [gaps](references/gaps.md) |
 | a stage is verified, and before you call the plan complete | [closing](references/closing.md) |
@@ -37,7 +37,11 @@ The rest of this file binds all the time.
 Do not silently weaken, reinterpret, or remove a requirement. Only an explicit user decision can revise the specification's required behavior or scope, subject to higher-priority constraints. Ordinary wording corrections that preserve requirements do not require new approval.
 
 - **No implementation without a specification and a plan** in which every requirement has a stage. Authorization
-  the user already gave for that scope stays valid: never ask for it again.
+  the user already gave for that scope stays valid: never ask for it again. A request only to assess, review,
+  design or specify is not authorization: without one, stop after the plan and ask once. This also holds for a
+  plan you resume or take over.
+- **Updated instructions.** When the standing instructions or this skill changed during a task, reread them before
+  you continue; its scope and authorization stay as they were.
 - **Work based on an original** starts from the list of everything it offers. Leaving a row out follows the
   planning reference, never a `Ruling:`.
 - **Everywhere it applies.** Before you add, change or fix something, or take in an upstream change, list every
@@ -102,9 +106,6 @@ as current, or repeat a stale completion claim while doing more implementation.
 Correct an invalidated earlier claim immediately and update the stage issue.
 When status is unchanged, say so; compilation time is not delivered progress.
 
-Instruction validation and ticket admission do not prove that another active
-chat loaded this skill, obeyed it, or implemented its declared source correctly.
-
 ## 4. Classify Gaps Correctly
 
 Missing required work is a `blocker` or a `tracked_deferral`; there is no third bucket. Read [gaps](references/gaps.md)
@@ -125,6 +126,6 @@ skill's audit when the outcome is deployed). The steps are in [closing](referenc
 ## Related Skills
 
 - Use brainstorming when requirements or product direction are still ambiguous; its approved design becomes the specification here.
-- When a stage or a part of one goes to a worker, the brief carries what that work needs and the client's delegation rules allow: its goal and acceptance criteria, files, interfaces, and the findings already saved; add the specification path and the stage issue number where the rules permit project context. The worker reports done, blocked or missing context with evidence; you verify against the specification before accepting.
+- Before a stage or a part of one goes to a worker, read [context](references/context.md) for its brief.
 - Use systematic-debugging for unexpected behavior or failing verification.
 - Use verification-before-completion before any success claim.

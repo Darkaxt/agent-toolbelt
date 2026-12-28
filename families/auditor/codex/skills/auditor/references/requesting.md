@@ -23,10 +23,10 @@ The brief stands on its own (reframe-threads template) and carries:
   `repo_dir`), so the auditor rechecks those instead of re-auditing old code. In
   a project without GitHub, list the open findings from your ledger instead.
 - **Out of scope:** what this deployment deliberately does not change.
-- **Scratch:** the exact folder for a throwaway reproduction, and any exception to the limits in the
+- **Scratch:** the exact folder for a throwaway reproduction, and any limit tighter than those in the
   auditor-role skill.
-- **Ask:** only what differs this time, such as a question of your own or a check to leave out. The standing
-  questions are in the auditor-role skill.
+- **Ask:** only questions you add this time. The standing ones are in the auditor-role skill. The brief never
+  widens the auditor's limits or drops a standing check.
 
 ## Everywhere the change applies: your part
 
@@ -108,7 +108,10 @@ message afterwards; it is not another verdict.
 Without the tool (Reframe before .225), run `python -B scripts/auditor_plan.py
 --project <name> --base <last audited sha> --brief-file <brief path>` from this
 skill's folder and make the Reframe `calls` it prints, in order, with the given
-arguments.
+arguments. It needs a Reframe thread's session and registers nothing, so first add a line `Request id:
+<project>-<head sha>` to the brief for the verdict line, and record the verdict in the release notes or ledger
+yourself. Outside Reframe neither works: hand the change to a manager thread, or report the range as unaudited and
+do not deploy it.
 
 What Reframe applies (the owner named these models for this role, so the
 delegation standard's premium rule is satisfied):

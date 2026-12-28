@@ -33,8 +33,8 @@ A delegation is complete only after all four steps. Do them without being asked.
    with message_thread before deleting it.
 4. **Delete the thread.** Call `close_thread` with `action: "delete"`, and `names: [...]` for several. Use `end`
    instead only when the user wants to keep it, or when the delivery failed and the transcript is needed. Tell the
-   user in one line what was delivered, what was learned and that the threads are deleted. Service threads are the
-   exception: they are persistent (delegation standard), so keep them and leave them idle or paused.
+   user in one line what was delivered, what was learned and that the threads are deleted. Service threads and
+   auditors are the exception: they are persistent (delegation standard), so keep them and leave them idle or paused.
 
 ## close_thread
 
@@ -46,7 +46,7 @@ Close threads when their work is used, or as soon as the user asks.
 - Close several at once with `names: [...]`. **Never send one request per thread.** One message reports the
   outcome of all of them.
 - You cannot close your own thread.
-- After a delivery the default is `delete` (see "Finishing a delegation"); service threads are kept.
+- After a delivery the default is `delete` (see "Finishing a delegation"); service threads and auditors are kept.
 
 ## Weekly Temp cleanup
 
