@@ -67,29 +67,39 @@ unfinished work that looks finished. When you add, change or fix a capability, o
 an upstream change, list in the specification every place it applies **before** you
 implement:
 
-- **Ways in:** whatever the product already has that reaches the capability or shows or
-  stores its result: window, command line, MCP tools, remote access, automation,
-  background service, import and export, restore and retry.
+- **Ways in:** whatever the product already has for the same job or its result: window,
+  command line, MCP tools, remote access, automation, background service, import and
+  export, restore and retry.
 - **Siblings:** every other game, app, platform, edition or integration in the project
   that does the same job, also when the request or upstream names only one.
 
-1. **Find them in the source**, not from memory: search for the callers, the command and
-   tool registrations, and what each sibling has in place of the changed code.
-2. **Give every place a requirement**, or mark it not applicable with the reason. Good
-   reasons: the place has nothing this could apply to; it already behaves this way (name
-   where); the platform cannot do it (say what you checked); its permissions exclude it on
-   purpose; the owner's own words leave it out. "Upstream didn't touch it", "only one was
-   mentioned", effort or a plan for later is no reason.
+1. **Start from what the user wants to do**, not from the changed code. Ask of every way in
+   and every sibling whether a user could expect this there, then look in the source:
+   command and tool registrations, the code that handles comparable inputs or actions,
+   and the callers. A place that does the same job through separate code and has no link
+   to the change yet is the one most often missed (torrents added to the window, while
+   the MCP and remote downloads took only links).
+2. **Give every place a requirement**, or mark it not applicable with a reason and what
+   you looked at. Good reasons: the job does not exist there; it already behaves this way
+   (name where); the platform cannot do it (say what you checked); its permissions exclude
+   it on purpose; the owner's own words leave it out. "It doesn't support that yet",
+   "upstream didn't touch it", "only one was mentioned", effort or a plan for later is no
+   reason, and a `Ruling:` cannot supply one.
 3. **Share the code** where the places can call the same behavior, and keep each one's
    permissions and compatibility. Where they cannot, make the matching change in each
    sibling, adapted to how it works, not copied.
-4. **Check the actual result in every place that has a requirement**, before the audit.
-   One focused check per place is enough: shared logic is tested once, then each place
-   only for being connected to it.
+4. **Plan one focused check per place that has a requirement**: does the user get the
+   result there, not only is it connected. Shared logic is tested once. Before the source
+   audit, follow each path through the source to its result and run what the compilation
+   boundary already allows. Checks that need the build, a package or a device run after
+   it and pass before you call the work complete; a source fix they cause goes back to
+   the auditor.
 
-For an upstream merge, do this for each change a user would notice and each fix, not for
-the merge as a whole. The list covers places that exist: it adds no new way in and widens
-no permission. For a small fix it is one line in the commit or issue.
+A place assigned to a later stage is a tracked deferral like any other: open, and required
+before completion. For an upstream merge, make the list for each distinct change in
+behavior and each fix, not per commit, not for mechanical edits, and not once for the whole
+merge. The rule itself adds no new way in and no permission; one the owner asks for is
+ordinary scope. For a small fix the list is one line in the commit or issue.
 
 ## 2. Derive A Compact Staged Plan
 

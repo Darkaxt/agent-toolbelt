@@ -142,20 +142,26 @@ listed the old panel and the brief did not ask.)
 A feature is often wired to one path while the others are forgotten, and an improvement
 to one sibling product is not mirrored in the other. The manager settles this before the
 audit; the auditor checks it and is not the first to look. The rules for the list and for
-what counts as a reason are in spec-gated-implementation, "Everywhere It Applies".
+valid reasons are in spec-gated-implementation, "Everywhere It Applies". The auditor sees
+only the brief, so the brief's Ask carries its part.
 
-- The manager gives the list for each capability the range adds, changes or fixes, and
-  for each upstream change it takes in: every way in and every sibling, with what was
-  done and checked there, or the reason it does not apply. For a small fix that is one
-  line.
-- The auditor searches the source itself for callers, registrations and siblings and
-  compares what it finds with the list. It does this for what the range touches, not for
-  the whole product.
-- Blockers: a place where the change applies that is neither done nor excused by a valid
-  reason, two places that now behave differently for the same action, and no list at all.
-  A gap that was there before and that this range does not touch is a should.
-- A partial release may leave places out under the same terms as a partial release of an
-  original: the brief, the release notes and the message to the owner all name them.
+- The manager gives the list for each capability the range adds, changes or fixes, and for
+  each distinct change in behavior and each fix taken from upstream (not per commit, not
+  for mechanical edits): every way in and every sibling, with its requirement and check, or
+  the reason it does not apply. For a small fix one line in the brief or commit is the
+  list; never block for its form.
+- **Approach audit:** the list and the planned checks; there is no result yet.
+- **Deployment audit:** each path followed through the source to its result, and the check
+  results that exist. The brief names the checks that wait for the build; the manager runs
+  them before it tells the owner the work is complete, and a source fix goes back as a
+  follow-up round.
+- Blockers: a place where the change applies that is neither done nor validly excused; an
+  unexplained difference between two places for the same action under the same conditions
+  (a difference its permissions, platform or requirements call for is not one); and no
+  list at all. A gap from before that the range does not touch is a should.
+- A partial release may leave places out when the brief, the release notes and the message
+  to the owner all name them. They stay open as tracked deferrals. This never excuses a
+  missing row of an original.
 
 ## Order: audit the source, then build once
 
@@ -301,18 +307,31 @@ The brief stands on its own (reframe-threads template) and carries:
   the scratch folder you name. No new test suites.
 - **Ask:**
   1. Compare the change, and the specification, with the owner's request and with the
-     original, as in "Work based on an original", and its places with the list, as in
-     "Everywhere the change applies". Then validate each acceptance criterion: met, not
-     met or unverified, with evidence.
-  2. Find bugs in the change.
-  3. Find bugs in code the change calls, replaces or depends on that will bite once
+     original, as in "Work based on an original". Then validate each acceptance
+     criterion: met, not met or unverified, with evidence.
+  2. For each capability the range adds, changes or fixes, and each distinct behavior
+     change or fix taken from upstream, search the source yourself **before** you read the
+     manager's list: where else would a user expect this? Look at every way into the
+     product (window, command line, MCP tools, remote access, automation, service, import
+     and export, restore and retry) and every sibling that does the same job, also those
+     with separate code and no link to the change yet. Then compare with the list and
+     follow each path to its result. Block on a place that is neither done nor validly
+     excused, on an unexplained difference for the same action under the same conditions,
+     and on a missing list; one line is enough for a small fix. Valid reasons: the job does
+     not exist there, it already behaves this way, the platform cannot do it, its
+     permissions exclude it on purpose, or the owner's quoted words leave it out. "Not
+     supported there yet", "upstream didn't touch it" and "later" are none. In a partial
+     release, gaps named in the brief, the release notes and the message to the owner do
+     not block.
+  3. Find bugs in the change.
+  4. Find bugs in code the change calls, replaces or depends on that will bite once
      this ships, including pre-existing ones.
-  4. Check each Review Focus line deliberately.
-  5. Flag maintenance debt in the changed code and the code it touches: duplicated
+  5. Check each Review Focus line deliberately.
+  6. Flag maintenance debt in the changed code and the code it touches: duplicated
      logic, dead or obsolete paths, stacked workarounds, state owned in two places,
      complexity that already makes the next change harder. At most five per audit,
      most valuable first, each naming the concrete burden.
-  6. Apply the size ratchet (below) to the brief's size report, or run its git
+  7. Apply the size ratchet (below) to the brief's size report, or run its git
      steps when the brief has none.
   Not style or taste: a maintenance finding cites the code and what it costs, not
   a preference for cleaner-looking code. Ask for a test only by naming the
