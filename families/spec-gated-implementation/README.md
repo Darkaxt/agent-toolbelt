@@ -10,6 +10,9 @@ Install that same folder in Codex or a Claude-compatible personal skill root. Th
 
 Version 0.7.0 adds how to keep the stage issue current with Reframe's `update_stage` tool.
 
+Version 0.11.0 is a short core with the binding rules, meant to stay in context, plus `references/` for the
+procedures. It carries the label `metadata.kind: management`.
+
 Version 0.10.0 keeps a stage workable in one context: split implementation by the files it
 needs, save findings while reading, and change the approach when the same broad read
 repeats.

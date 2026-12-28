@@ -1,0 +1,63 @@
+# Acting on the verdict
+
+## Findings and fix rounds
+
+- Verify every finding against the code yourself, reproducing it when that is cheap.
+  The auditor's confidence alone decides nothing.
+- **You set the severity.** The auditor's label is a proposal: for each confirmed
+  blocker, decide whether it blocks this release or is deferred. Defer one that
+  this change does not introduce or make worse, or whose fix would hold back a
+  release that is otherwise better for the user. To defer, relabel the issue
+  `audit:deferred` (it stays open; create the label if missing) and comment why and which later release fixes
+  it. The open issue is the tracker: it is fixed in that release, and the next
+  audit's brief lists it. Never defer a regression this change introduces, data
+  loss or a security hole.
+- Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
+  bug fixed. A pre-existing should that is large may ship in the next release, but
+  it is fixed, not just reported. Nits are your call.
+- Maintenance issues do not hold the release. Address them in a later one: batch
+  related ones into a refactoring change (in spec-gated work, a consolidation stage
+  when the stage-closure assessment agrees), and close each by that commit or with
+  the evidence that it is not worth the change.
+- Every audit issue ends one of two ways: closed by the commit that fixes it
+  (`Fixes #n`), or closed with a comment giving the evidence that it is not a bug,
+  also sent to the auditor. Never close one silently or because it is old.
+- If fixing the findings grows the change well beyond what was asked, do not stop
+  to ask: fix the blockers in this release, move large non-blocking fixes to the
+  next one under their issues, and say so in your report.
+- **Follow-up rounds** go to the same thread: the fix diff and the finding IDs you
+  addressed or declined (issue numbers where filed). The auditor rechecks only those
+  findings and the new diff, marks each `resolved` or `still open`, and gives a new
+  verdict. Rounds continue until the remaining blockers are closed or deferred; each one costs
+  only the fix diff, so there is no round cap and no stop for the owner. A blocker
+  you agree with is fixed before deploying, however many rounds it takes.
+- **A finding that keeps coming back.** Still open after two fix attempts: stop
+  patching. Re-diagnose the root cause from evidence, and ask the auditor in the
+  next round what fix would satisfy it. If you conclude the finding is wrong,
+  decline it with evidence (issue comment and round message). If the auditor
+  answers with new evidence, weigh it once more; after that your ruling stands.
+  The manager decides here, not the owner: deploy, and name each overruled
+  finding in the release notes and in your report.
+- Ask the owner only when a fix needs authority you do not have (another owner's
+  project, a user's device, deleting user data). That blocker holds the
+  deployment; keep working on everything else meanwhile.
+- **Size findings.** The usual fix is to split the file in the same deployment, while the change is fresh. Limits
+  and exceptions are in the auditor-role skill, "Size ratchet". Split the hotspots it files in your
+  consolidation work, starting with the hottest, and always when a change already has to edit that file heavily.
+- The `audit` labels are the auditor's. Open your own issues when the owner asks or when you judge one
+  worthwhile.
+
+## Deploy and finish
+
+- Deploy only on AUTHORIZE for the exact commit audited, or when every remaining
+  blocker is one you overruled with recorded evidence (or under a quota deferral,
+  [requesting](requesting.md)). An open `audit:blocker` issue you have neither overruled nor relabelled
+  `audit:deferred` blocks deployment. A later change to what
+  ships needs at least a follow-up round on that diff.
+- Record one line in the release notes or ledger: `Audited by <model> at <sha>:
+  AUTHORIZE (<n> findings fixed, <m> declined)`, or `OVERRULED A3, A5` instead of
+  `AUTHORIZE` when you deployed over remaining blockers, and `deferred #n` for each
+  blocker you deferred.
+- The auditor thread is persistent: do not delete it. Keep the lessons (a recurring
+  bug class is worth a project note) and clean the audit's scratch, the brief file
+  included.
