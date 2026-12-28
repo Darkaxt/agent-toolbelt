@@ -34,11 +34,12 @@ wiring, audit findings, bulk reading and tracing, reproductions, searches of mor
 - Plan for it: the plan or stage issue names the parts, each with its files, interface, criteria and
   who does it, before anyone edits. Parts that touch different files run at the same time.
 - Fixes too: collect the findings of a test run or an audit round, group them by files and hand them
-  over, first to the worker that wrote the part if it still exists.
+  over the same way: a service thread's component to that thread, the rest to workers, first to the one
+  that wrote the part if it still exists.
 - Three workers busy: do your own work above, or end your turn. A full house is no reason to start a
   part yourself.
 
-A short fix found while checking goes to the worker that wrote the part, in one message with the rest of
+A short fix found while checking goes back to whoever wrote the part, in one message with the rest of
 your findings.
 
 ## Taking a part over: the last fallback
@@ -60,7 +61,7 @@ refusal; when both refuse or something outside blocks the part, tell the owner w
 **Say it before your first edit**, in a message to the owner and in the stage or bug issue:
 `Own work: <part> - <1 or 2> - <worker names and what failed, or the quota figures>`. Without an issue
 (a small script, a repository-less tool) the message is the record. Nothing private in a public issue.
-You need no answer. Take over that part only; the next one goes to a worker again.
+You need no answer. Take over that part only; the next one is handed over again.
 
 Every audit brief, fix round and review names who did each part of the new diff, with the time of the
 `Own work:` line and where the failed attempts are; the auditor or reviewer checks it.
