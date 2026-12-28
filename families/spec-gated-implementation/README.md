@@ -10,6 +10,10 @@ Install that same folder in Codex or a Claude-compatible personal skill root. Th
 
 Version 0.7.0 adds how to keep the stage issue current with Reframe's `update_stage` tool.
 
+Version 0.10.0 keeps a stage workable in one context: split implementation by the files it
+needs, save what a broad read found, and change the approach when compactions repeat
+without progress.
+
 Version 0.9.0 adds the list of everywhere a change applies: every way into the feature and
 every sibling product, each with a requirement or a reason, also for upstream merges.
 

@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, track each stage and bug as a GitHub issue, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.9.0"
+  version: "0.10.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -184,6 +184,31 @@ changes and integration of the current stage are ready**, not merely one helper,
 component or partial feature. Each stage ends with its build and validation, so
 problems surface one stage at a time. A smaller verification scope does not open
 this gate early. A user-specified stricter boundary remains binding.
+
+### Keep The Work Smaller Than One Context
+
+A stage may need more source than one conversation can hold. The owner of the stage then
+reads every layer, is compacted before the first edit and reads it all again.
+
+- **Split by context, not only by outcome.** When a stage or a round of fixes spans
+  several layers (engine, service, UI), divide its implementation into parts that can each
+  be done from a few files, with the interfaces between them written down first. This does
+  not change the stage: it is still integrated, built, validated and audited as one. One
+  change to ship does not mean one implementer.
+- **Hand over settled parts** and bulk tracing under the delegation rules: a part whose
+  design is decided, with its files, interface and criteria. Parts that run at the same
+  time touch different files. Keep architecture, integration and final verification.
+- **Save what a broad read taught you before you go on**, in a comment on the stage issue:
+  the files and functions that matter, the decisions, and the next edit in one sentence.
+  Update it when an edit changes it. That is evidence, not a progress log.
+- **After a compaction** do that next edit. Read only the files it needs; the comment and
+  the diff replace the broad read. Reread a layer only when the comment proves wrong.
+- **Two compactions in a row without an edit, commit, test result or new finding: stop
+  reading and change the approach.** Pick one part you can finish from the files it needs,
+  hand over another, or give the tracing to a worker that returns files, lines and
+  conclusions. Do not start the same broad read a third time. This needs nobody's
+  approval, and it is no reason to skip a mandatory skill, a check or an acceptance
+  criterion.
 
 Assign source-stage criteria that can be checked by source inspection, and map
 every compiled/runtime criterion to the validation that closes its stage, after
