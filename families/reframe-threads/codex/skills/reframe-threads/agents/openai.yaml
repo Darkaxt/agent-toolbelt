@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reframe Threads"
+  short_description: "Hand work to another Reframe thread and follow it"
+  default_prompt: "Use $reframe-threads to message another Reframe thread or open one."

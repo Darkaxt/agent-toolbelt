@@ -152,6 +152,10 @@ EXPECTED_FAMILIES = {
         "runtime": False,
         "has_claude": False,
     },
+    "reframe-threads": {
+        "runtime": False,
+        "has_claude": False,
+    },
 }
 
 

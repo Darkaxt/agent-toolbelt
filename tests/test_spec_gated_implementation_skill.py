@@ -17,7 +17,8 @@ SKILL_PATH = SKILL_ROOT / "SKILL.md"
 class SpecGatedImplementationSkillTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.skill_text = SKILL_PATH.read_text(encoding="utf-8")
+        files = [SKILL_PATH, *sorted((SKILL_ROOT / "references").glob("*.md"))]
+        cls.skill_text = "\n".join(p.read_text(encoding="utf-8") for p in files)
         cls.skill_text_lower = " ".join(cls.skill_text.lower().split())
 
     def test_skill_is_instruction_only_and_has_codex_metadata(self):
@@ -145,8 +146,8 @@ class SpecGatedImplementationSkillTests(unittest.TestCase):
             self.assertIn(requirement, self.skill_text_lower)
 
     def consolidation_text(self):
-        start = self.skill_text_lower.index("### stage-closure refactoring assessment")
-        return self.skill_text_lower[start:self.skill_text_lower.index("## 5.", start)]
+        text = (SKILL_ROOT / "references" / "stage-closure.md").read_text(encoding="utf-8")
+        return " ".join(text.lower().split())
 
     def test_assessment_is_lightweight_not_automatic_refactoring(self):
         text = self.consolidation_text()

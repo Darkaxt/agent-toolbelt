@@ -3,7 +3,9 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, track each stage and bug as a GitHub issue, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.10.1"
+  kind: management
+  roles: "manager, service"
+  version: "0.11.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -30,76 +32,24 @@ specification is narrower than those words, the words count.
 
 ### Work Based On An Original
 
-A port, migration, replacement or integration of an existing program, and anything
-asked for as "like X", "inspired by X" or "as X does it", starts from what X offers,
-not from a summary of it:
-
-1. **List the original before writing requirements**, in a document beside the
-   specification: one row for every function, value and range, state shown, command,
-   shortcut, menu entry and message a user can reach. Take them from its source and
-   from the running program (each window, tab, menu and dialog, with pictures), not
-   from memory. An engine or data layer without its pages is a part, not the feature.
-2. **Give every row a requirement**, or mark it left out. Layout, style and wording
-   follow our product; what the user can do and see does not shrink.
-3. **A row may be left out only when a better feature for the same job is already in
-   place in our product.** The row names that feature and says why it is better. A plan
-   to build one later, "nothing needs it", "rarely used" or effort is no reason. This
-   holds for "inspired by" as much as for "migrate". Any other omission needs the
-   user's own words, quoted in the row; a `Ruling:` cannot leave a row out.
-4. **Compare again at the end**, row by row and side by side with pictures of both, and
-   tell the user every row left out with its reason.
-
-A part may be released earlier when it is of use alone. Call it partial in the release
-notes and to the user, list the rows still missing, and keep the stage open. Do not
-offer to retire or switch off the original before every row is settled.
-
-In every product, also one audited before, the auditor skill's approach audit checks the
-list and the plan before the pages and controls are written. A later change to the same
-module updates the rows it touches; it needs no new list.
-
-The craft skill does this as a job of its own for a large reference product; its gap
-matrix is this list, under the same rules.
+A port, migration, replacement or integration of an existing program, or "like X" and "inspired
+by X", starts from a list of everything X offers. **Read [originals](references/originals.md) first.**
+Every row gets a requirement; it may be left out only when a better feature for the same job is
+already in place, or the user's quoted words leave it out. A `Ruling:` cannot. The list and the
+plan pass the auditor skill's approach audit before the pages and controls are written.
 
 ### Everywhere It Applies
 
-A feature wired to one path, or an improvement made in one of two sibling products, is
-unfinished work that looks finished. When you add, change or fix a capability, or take in
-an upstream change, list in the specification every place it applies **before** you
-implement:
-
-- **Ways in:** whatever the product already has for the same job or its result: window,
-  command line, MCP tools, remote access, automation, background service, import and
-  export, restore and retry.
-- **Siblings:** every other game, app, platform, edition or integration in the project
-  that does the same job, also when the request or upstream names only one.
-
-1. **Start from what the user wants to do**, not from the changed code. Ask of every way in
-   and every sibling whether a user could expect this there, then look in the source:
-   command and tool registrations, the code that handles comparable inputs or actions,
-   and the callers. A place that does the same job through separate code and has no link
-   to the change yet is the one most often missed (torrents added to the window, while
-   the MCP and remote downloads took only links).
-2. **Give every place a requirement**, or mark it not applicable with a reason and what
-   you looked at. Good reasons: the job does not exist there; it already behaves this way
-   (name where); the platform cannot do it (say what you checked); its permissions exclude
-   it on purpose; the owner's own words leave it out. "It doesn't support that yet",
-   "upstream didn't touch it", "only one was mentioned", effort or a plan for later is no
-   reason, and a `Ruling:` cannot supply one.
-3. **Share the code** where the places can call the same behavior, and keep each one's
-   permissions and compatibility. Where they cannot, make the matching change in each
-   sibling, adapted to how it works, not copied.
-4. **Plan one focused check per place that has a requirement**: does the user get the
-   result there, not only is it connected. Shared logic is tested once. Before the source
-   audit, follow each path through the source to its result and run what the compilation
-   boundary already allows. Checks that need the build, a package or a device run after
-   it and pass before you call the work complete; a source fix they cause goes back to
-   the auditor.
-
-A place assigned to a later stage is a tracked deferral like any other: open, and required
-before completion. For an upstream merge, make the list for each distinct change in
-behavior and each fix, not per commit, not for mechanical edits, and not once for the whole
-merge. The rule itself adds no new way in and no permission; one the owner asks for is
-ordinary scope. For a small fix the list is one line in the commit or issue.
+Before you add, change or fix a capability, or take in an upstream change, list in the specification
+every place it applies: every **way in** a user could expect it (window, command line, MCP tools,
+remote access, automation, background service, import and export, restore and retry), also separate
+code with no link to the change yet, and every **sibling** product or platform in the project that does
+the same job, also when the request or upstream names only one. Do this per distinct behavior change or
+fix. Each place gets a requirement and one check of its actual result, or is marked not applicable
+with a reason and what you looked at. "Not supported there yet", "upstream didn't touch it", effort,
+"later" and a `Ruling:` are no reasons. It adds no new way in and no permission. A small fix needs one
+line. How to search, valid reasons and when to check:
+[everywhere and context](references/everywhere-and-context.md).
 
 ## 2. Derive A Compact Staged Plan
 
@@ -129,94 +79,26 @@ component-only validation stages. If existing stage boundaries conflict with the
 specification, reconcile them without weakening criteria or pulling unrelated
 later-stage scope into the current stage.
 
-### Track Status In GitHub Issues, Never In The Plan
+### Status Lives In GitHub Issues, Never In The Plan
 
-The specification says what is required and the plan says how the work is divided.
-Neither holds status: no checkmarks, percentages, dates, "done" or "next" notes,
-or progress logs. Status written into plan entries goes stale, contradicts itself
-and cannot be picked up after a compaction or handover. The issues are the only
-record of status, called the **stage issue** below.
-
-- **Set up when the plan is agreed, before implementing:** one milestone per plan
-  and one issue per stage, labelled `stage` (create missing labels). Search for
-  existing issues first. The body links the specification and plan and holds the
-  objective, dependencies, the required evidence, and one checkbox per acceptance
-  criterion with its requirement ID.
-- **Status:** open without a status label is not started, `stage:active` is the one
-  ACTIVE stage, `stage:blocked` is BLOCKED, closed is verified complete.
-- **Current state:** keep a short `Current state` section at the top of the body and
-  edit it in place: what is done, what remains, the next action. Update it at
-  meaningful checkpoints and always before pausing or handing over.
-- **History goes in comments:** rulings, failures and their causes, source readiness,
-  verification evidence. Tick a criterion only with its evidence in a comment.
-- **Bugs** found along the way get their own issue, linked to the stage issue when
-  they affect it. One fixed at once within the stage needs only its commit.
-- **Closing:** only after the stage's reconciliation passes, with a comment naming the
-  commits and evidence. Reopen the issue if a later regression invalidates it.
-- **Resuming** after a compaction, handover or pause: read the milestone's open issues
-  and the active stage issue first, then check them against the repository.
-- **One writer:** the thread that owns the plan updates stage issues; workers report
-  to it. In a public repository keep local paths, credentials, private data and
-  other projects out of issues.
-
-**In a Reframe thread with the `update_stage` tool** (Reframe 0.11.0-claudegpt.256 on) use it for these updates instead of
-`gh`. Name the stage once (`issue: "owner/repo#12"`, plus `repository` when your folder is not the checkout).
-
-- At a checkpoint and before you pause or hand over, give only what changed: `next`, `remaining`, `done`, `waiting_for`
-  (one line each), `decision` with its reason, `met` with the evidence per criterion ID. Reframe adds the branch, commit,
-  CI result, last audit verdict and scheduled task itself, and posts decisions and evidence as comments.
-- `status`: `active`, `blocked` (needs `waiting_for`) or `done`, which closes the issue and is refused while a criterion is
-  unticked. So start each checkbox with its ID (`- [ ] R4.2 ...`).
-- After a compaction Reframe gives you a short note with the stage; without fields the tool returns it from GitHub. A
-  Gemini thread gets the note with its second model call after a compaction, so it calls the tool without fields first.
-- When you committed after the last update and end your turn, Reframe asks once for an update (.257 on). Do it and stop.
-- Handing over: the next owner calls it with `issue` and `take_over: true`. Offline updates are kept and sent later.
-- The stage's milestone, objective and criteria are still set up and edited with `gh`.
-
-Without a GitHub remote, create a private repository when standing instructions
-allow it. Otherwise keep one separate status file with the same content, never the
-plan. For an existing plan that carries status, move the status into issues once,
-checked against the actual code, and delete it from the plan.
-
-Plan source implementation separately from compiled acceptance. By default,
-compilation and executable application validation wait until **all required source
-changes and integration of the current stage are ready**, not merely one helper,
-component or partial feature. Each stage ends with its build and validation, so
-problems surface one stage at a time. A smaller verification scope does not open
-this gate early. A user-specified stricter boundary remains binding.
+One milestone per plan and one issue per stage, labelled `stage`, set up before implementing. The
+issue holds the only status: a short `Current state` (done, remaining, next action), one checkbox
+per acceptance criterion, ticked only with its evidence in a comment. `stage:active` marks the one
+ACTIVE stage, `stage:blocked` a BLOCKED one, closed means verified. Update it at checkpoints and always
+before pausing or handing over; after a compaction read it first. Only the plan's owner writes it.
+Bugs get their own issue. In Reframe use `update_stage`. Set-up, fields and handover:
+[GitHub issues](references/github-issues.md).
 
 ### Keep The Work Smaller Than One Context
 
-A stage may need more source than one conversation can hold. Its owner then reads every
-layer, is compacted before the first edit and reads it all again.
+When a stage or a round of fixes spans several layers, split its implementation before the broad read
+into cohesive parts that each need a few files, with their interfaces written down. The stage is
+still integrated, built, validated and audited as one. Do the parts one by one or hand settled ones to
+workers where the delegation rules allow it; whoever edits at the same time has different files. Save findings
+while you read, in a comment on the stage issue. If you are about to read the same layers again for the
+same unresolved action, change the approach instead ([how](references/everywhere-and-context.md)).
 
-- **Split before the broad read.** When a stage or a round of fixes spans several layers
-  (engine, service, UI), divide its implementation into cohesive parts that can each be
-  done from a few files, and write down the interfaces between them. The stage does not
-  change: it is still integrated, built, validated and audited as one. One change to ship
-  does not mean one implementer.
-- **Hand over or go one by one.** Give a settled part or bulk tracing to a worker when your
-  client's delegation rules allow one and it helps; otherwise do the parts yourself, one
-  after the other. Everyone who edits at the same time, you included, has different files.
-  Architecture, integration and final verification stay with you. Don't cut work so small
-  that briefing costs more than doing it.
-- **Save findings while you read**, after each layer and not only at the end, so that a
-  compaction in the middle loses little: files and lines, what they do, decisions, and the
-  commit you read them at. They go in a comment on the stage issue (on the bug's issue when
-  there is no stage). The next action stays in the one place that holds it, the issue's
-  `Current state` or `update_stage`'s `next`, and points to that comment. Workers and other
-  threads report theirs to the owner of the stage.
-- **After a compaction** check the mandatory skills, read the issue, and check the saved
-  findings against the current commit, the diff and who is working on what now. Then take the
-  next bounded action you are authorized for: usually an edit, otherwise one specific
-  question, a check or a handoff. Read what that action needs. New evidence is always a
-  reason to read more; not remembering is not.
-- **Change the approach when a broad read repeats.** The sign is that you are about to read
-  the same layers again for the same unresolved action, while your findings, the diff or the
-  summary show it was done before. You need not count compactions. Take one part you can
-  finish from a few files, hand over another, or trace one path at a time and save each
-  result. Rewriting notes is not progress; an edit, a test result, a decision or a new
-  finding is. This needs nobody's approval and skips no skill, check or criterion.
+### Plan The Validation
 
 Assign source-stage criteria that can be checked by source inspection, and map
 every compiled/runtime criterion to the validation that closes its stage, after
@@ -273,148 +155,32 @@ so broken that every path forward is a guess.
 Keep long build and test output in a log file and read its tail and failures;
 do not paste whole logs into the conversation.
 
-### Cohesive Implementation And Verification
+### Implement, Build And Report
 
-Formal validation is feature-complete only, and the project-wide compilation
-boundary below also applies. Implement the specification-defined
-feature's required behavior, wiring and integration before acceptance validation.
-Do not validate micro-implementations as checkpoints or rename an incomplete
-component a feature or vertical slice to bypass this rule. A narrow vertical
-slice qualifies only when it fully implements a feature already defined by the
-specification/current-stage criteria; missing parts remain advancement blockers.
-Implementation complete means the required paths are present and integrated,
-not that correctness has already been proven. Validation determines correctness;
-a failed check returns the same feature to implementation and affected revalidation.
+**Read [build and validate](references/build-and-validate.md) before a stage's first build or test run and
+after a failed one.** What binds throughout:
 
-Prefer cohesive patches over fragmented micro-implementations and repeated
-edit/test/report cycles. Cohesive means one meaningful integrated outcome, not a
-line-count quota or permission to mix stages or unrelated changes. Once a real
-vertical slice is integrated in source, finish the remaining source-stage criteria
-rather than repeatedly
-reopening verified parts. Avoid speculative micro-optimizations, abstractions and
-optional edge-case work while required integration remains unfinished.
+- Formal validation is feature-complete only. Do not validate micro-implementations, and do not
+  compile, run compiled tests or launch the changing application before the stage's source is
+  complete and wired, also not indirectly (hooks, CI, launch wrappers). Text and schema checks are fine.
+- Prefer cohesive patches over edit/test/report cycles. Avoid speculative abstractions and
+  micro-optimizations while required integration is unfinished.
+- Record **source ready for validation** in the stage issue before the first build. Use
+  Coordinator's readiness tickets as issued; never rename a stage or switch launchers to get
+  another build. A correction after a failed build uses the original ticket.
+- Reuse results while the relevant code, configuration, environment, dependencies and integration
+  are unchanged; otherwise rerun the affected checks, not the full suite. Never skip required
+  integration and recovery checks.
+- Report exactly what is true: source implemented but unvalidated, validation running, failed, or
+  verified. Only verified acceptance closes a stage.
 
-Batch related edits and write meaningful test-first reproductions when useful;
-do not execute a reproduction that compiles or runs the application before the
-stage's source boundary. Source inspection, navigation and non-building
-text/schema checks remain available. Diagnostic feedback is not feature
-validation, stage acceptance or a completion claim. It must not become repeated
-component build/device/report ceremonies. Use the smallest credible affected checks
-after the boundary opens. An interim diagnostic must answer a concrete question;
-do not relabel micro-validation as diagnostics to evade either boundary.
-Reuse inspected current-task results only when relevant code, configuration,
-environment, dependencies and integration conditions are unchanged and no
-applicable requirement mandates a new run. Otherwise rerun affected checks.
-Stage closure, a new report or a commit alone does not invalidate evidence or
-require the full suite. Broaden checks when risk or an explicit requirement
-requires it. Required integration and recovery checks must not be skipped to
-make a patch appear efficient.
+### Stage-Closure Assessment
 
-### Compilation Boundary And Original Tickets
-
-Before a stage's first build, reconcile that stage's complete implementation against
-the authoritative specification. Record once in a stage issue comment:
-
-- the exact project/scope and stable source-stage IDs from the agreed plan;
-- required behavior, platform guards, wiring, dependencies and integrations now
-  present in source, with file/interface evidence and no known implementation gaps;
-- tests prepared, checks still unexecuted, and the actual source revision or
-  content fingerprint to which the first compilation will apply;
-- the smallest credible build/validation scope and its launch path.
-
-Call this **source ready for validation**, never verified, finished or delivered.
-Untested correctness is unknown; do not invent a passing result to open the gate.
-This is an auditable readiness record, not a new user-approval checkpoint.
-
-Do not compile, run compiled tests or launch the changing application during
-source implementation. This includes cargo check/test/clippy, test --no-run,
-IDE build tasks, build-on-launch wrappers, packaging, hooks and CI that compile
-indirectly. Inspect the real command chain before invoking a helper. Use an
-already-built executable only after checking its source applicability and the
-user's validation boundary; use supported no-build/no-restore modes when suitable.
-Do not push or trigger a hook/workflow that compiles before readiness. Do not
-disable required checks to manufacture permission to run them early.
-
-Where Coordinator exposes readiness tickets, submit the recorded project, plan,
-source-stage ID and source evidence, receive its ticket, and consume that exact
-ticket through the managed compilation launcher. Do not invent IDs, rename a
-stage, create a micro-stage, reset the plan or switch launchers to evade a duplicate
-stage rejection. A refusal means finish source work or resolve the recorded
-readiness mismatch; it is not permission to compile directly.
-
-After a failed build, preserve the original ticket, attempt, result and diagnostic
-evidence. Reopen the affected implementation honestly, collect the known related
-gaps and finish their cohesive correction before revalidation. A supported
-failure-linked correction uses the **original ticket**, the exact failed attempt,
-changed-source evidence and the narrow affected checks. It does not create a
-fresh stage/build ticket, silently replay an operation, erase a failure, or permit
-an edit/full-build loop. A cancelled, running, successful or uncertain attempt
-cannot be presented as a known failed build to obtain another compilation.
-Respect an explicit user suspension even for such a correction.
-
-Reuse current applicable build outputs and evidence. Two small corrections after
-a valid first build normally need affected package/target checks, not another
-whole-project build. Broaden only for concrete integration risk, invalidated
-evidence or an actual release requirement. Documentation/report changes alone
-do not invalidate a binary; honor real source-stamp/package requirements and
-batch the required final source changes before producing the delivery artifact.
-
-### Truthful Progress
-
-Keep stage status separate from source readiness and validation state. Report
-source implemented but unvalidated, validation running (original operation ID),
-failed (observed cause and remaining correction), or verified (applicable result).
-Only verified acceptance closes the stage. Never claim finished implementation
-while known wiring/platform/integration work remains, report an old green result
-as current, or repeat a stale completion claim while doing more implementation.
-Correct an invalidated earlier claim immediately and update the stage issue.
-When status is unchanged, say so; compilation time is not delivered progress.
-
-Instruction validation and ticket admission do not prove that another active
-chat loaded this skill, obeyed it, or implemented its declared source correctly.
-
-### Stage-Closure Refactoring Assessment
-
-After a stage is fully implemented and verified, assess accumulated design debt
-once at its closure boundary, and once at final reconciliation. This is a
-lightweight assessment, not automatic refactoring. Reuse an unchanged assessment
-at final reconciliation; do not repeat an audit or create a new report merely
-because the stage or task is closing. Record evidence and the scheduling decision
-in the stage issue. No material finding means advance normally
-without a consolidation stage.
-
-Limit inspection to the implemented scope and known upcoming dependencies. Look
-for duplicated business logic, stacked workarounds, conflicting state ownership,
-obsolete implementation paths, or complexity demonstrably obstructing a required
-integration. Cite the concrete behavior/code and maintenance burden or dependency
-risk, not merely a preference for cleaner-looking code. Assessment does not authorize
-scope expansion: refactoring must serve an existing specification requirement or
-explicitly authorized maintenance. Optional opportunities are not missing required
-work; do not turn them into mandatory tracked deferrals or silently add requirements.
-
-Fixes necessary for current acceptance remain current-stage blockers: keep the
-stage ACTIVE and resolve/reverify them before completion. Required consolidation
-that current acceptance does not depend on may belong to a named later stage
-under the existing deferral rules, before its dependent work and before overall
-completion. Preserve the one ACTIVE stage limit and actual prerequisites. Do not
-use consolidation to escape unfinished work or casually reopen completed stages
-for cosmetic polishing. A genuine regression still requires affected reconciliation.
-
-Schedule a bounded consolidation stage only when material evidence and existing
-authority justify it. Batch related debt rather than refactoring after every
-stage. Specify the problems, affected components, requirement/authority basis,
-preserved behavior and safety/recovery contracts, observable acceptance criteria,
-and verification of affected complete workflows. Examples of outcomes are one
-authoritative state owner or removal of a proven obsolete path, not a line-count
-or abstraction-count target. Stop when its acceptance criteria pass; do not expand
-into another improvement hunt. No numerical cadence or periodic rewrites. Do not
-add speculative abstractions or new features; performance work requires evidence
-of a relevant bottleneck and existing authorization, or an explicit requirement.
-
-Verify the complete consolidation outcome, not each internal edit. Do not validate
-individual cleanup edits as checkpoints. Revalidate affected complete workflows
-and update invalidated evidence in the stage issue; reuse unaffected applicable evidence.
-There are no unrelated full-suite reruns or new approval/delegation requirements.
+When a stage is verified, and once at the end, look for real design debt in what it touched:
+duplicated logic, stacked workarounds, state owned in two places, obsolete paths. Record the finding
+and its schedule in the stage issue; with none, advance. Fixes the current acceptance needs are
+blockers now; other consolidation needs evidence and existing authority. Before you schedule any, read
+[stage closure](references/stage-closure.md).
 
 ## 5. Classify Gaps Correctly
 

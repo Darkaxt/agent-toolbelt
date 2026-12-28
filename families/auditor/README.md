@@ -22,6 +22,9 @@ sibling product, against the list the manager makes before the audit.
 Only manager threads (opened by the owner) deploy; the auditor thread belongs to
 the manager, and other threads hand their verified changes to it.
 
+`SKILL.md` is the short core with the binding rules, meant to stay in context; the files in `references/` hold the
+procedures it points to.
+
 The canonical cross-agent skill is `codex/skills/auditor`. Install that folder in
 Codex or a Claude-compatible personal skill root.
 
