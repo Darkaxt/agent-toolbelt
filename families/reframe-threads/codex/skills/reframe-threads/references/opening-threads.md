@@ -112,8 +112,9 @@ only after the user agrees in Reframe's window. A name another running thread al
 **Working parent (Reframe 0.11.0-claudegpt.242 on).** The thread a thread is listed under in the sidebar is its working
 parent: its opener, unless the user dragged its row under another thread (or to the top level: none). The working
 parent gets its reports and manages it (goal, model, name, folder). Deleting or archiving without a confirmation stays
-with its opener. A thread the user moved to the top level is a manager (Reframe .252 on): it runs its own audits with its
-own auditor, is no longer its opener's auditor, and the opening depth below counts from it.
+with its opener. A thread at the top level is a manager: it runs its own audits with its own auditor, is no longer its
+opener's auditor, and the opening depth below counts from it. A thread listed under another one is no manager, also
+when the user opened it (.263 on): it hands its changes to its manager and cannot request audits.
 
 **Limits.** These are Reframe's hard limits; the delegation standard's role limits are tighter and are the ones to
 follow. Threads opening threads stop 3 levels below the user's thread, and one thread runs at most 6 threads it
