@@ -3,7 +3,7 @@ name: spec-gated-implementation
 description: Use for non-trivial implementation work that must start from a specification, proceed through a compact staged plan, reuse existing user authorization, track each stage and bug as a GitHub issue, reconcile every stage against the specification, and close all blockers and tracked deferrals before completion.
 license: MIT
 metadata:
-  version: "0.10.0"
+  version: "0.10.1"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -206,7 +206,7 @@ layer, is compacted before the first edit and reads it all again.
   there is no stage). The next action stays in the one place that holds it, the issue's
   `Current state` or `update_stage`'s `next`, and points to that comment. Workers and other
   threads report theirs to the owner of the stage.
-- **After a compaction** reload the mandatory skills, read the issue, and check the saved
+- **After a compaction** check the mandatory skills, read the issue, and check the saved
   findings against the current commit, the diff and who is working on what now. Then take the
   next bounded action you are authorized for: usually an edit, otherwise one specific
   question, a check or a handoff. Read what that action needs. New evidence is always a
