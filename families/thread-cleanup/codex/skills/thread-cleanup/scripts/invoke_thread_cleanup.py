@@ -138,47 +138,79 @@ def safe_file(path, home):
             "sha256": digest(path), **(filesystem().identity(path) if os.name == "nt" else {})}
 
 
+def _is_history_filename(name):
+    cf = name.casefold()
+    return cf.endswith(".jsonl") or cf.endswith(".jsonl.zst")
+
+
+def _history_variants(path):
+    p = Path(path)
+    variants = [p]
+    if p.name.casefold().endswith(".zst"):
+        variants.append(p.with_name(p.name[:-4]))
+    else:
+        variants.append(p.with_name(p.name + ".zst"))
+    return variants
+
+
+def _canonical_uuid_ci(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = str(UUID(value))
+    except ValueError:
+        return None
+    if parsed != value.casefold():
+        return None
+    return parsed
+
+
 def codex_snapshot(home, thread_id):
+    tid_cf = thread_id.casefold()
     with closing(readonly(Path(home) / "state_5.sqlite")) as conn:
         conn.row_factory = sqlite3.Row
         row = conn.execute("SELECT * FROM threads WHERE id=?", (thread_id,)).fetchone()
         if row is None:
             raise CleanupError("Codex thread not found")
         children = [r[0] for r in conn.execute("SELECT child_thread_id FROM thread_spawn_edges WHERE parent_thread_id=? ORDER BY child_thread_id", (thread_id,))]
-        paths = {Path(row["rollout_path"])}
+        paths_by_key = {}
         unchecked = []
+        candidates = list(_history_variants(row["rollout_path"]))
         for name in ("sessions", "archived_sessions"):
             root = Path(home) / name
-            for path in _walk_files_matching(
-                root,
-                lambda fname: thread_id in fname and (fname.endswith(".jsonl") or fname.endswith(".jsonl.zst")),
-            ):
-                outcome, header = _read_history_header(path)
-                if outcome == "missing":
-                    continue
-                if outcome == "unchecked":
-                    unchecked.append(str(path))
-                    continue
-                if outcome != "header":
-                    raise CleanupError(f"Unreadable rollout header: {path}")
-                if header.get("type") == "session_meta" and header.get("payload", {}).get("id") == thread_id:
-                    paths.add(path)
+            candidates.extend(
+                _walk_files_matching(
+                    root,
+                    lambda fname: tid_cf in fname.casefold() and _is_history_filename(fname),
+                )
+            )
+        seen = set()
+        for path in candidates:
+            key = os.path.normcase(os.path.abspath(path))
+            if key in seen:
+                continue
+            seen.add(key)
+            outcome, meta = _read_history_header(path)
+            if outcome == "missing":
+                continue
+            if outcome == "unchecked":
+                unchecked.append(str(path))
+                continue
+            if meta["id"] == tid_cf:
+                paths_by_key[key] = path
         dependents = fork_dependents(home, thread_id, unchecked=unchecked)
         return {"id": thread_id, "name": row["name"] if "name" in row.keys() else row["title"],
                 "archived": bool(row["archived"]), "children": children,
                 "fork_dependents": dependents,
                 "unchecked_histories": sorted(set(unchecked)),
-                "files": [safe_file(p, home) for p in sorted(paths) if _path_exists(p)],
+                "files": [safe_file(p, home) for p in sorted(paths_by_key.values()) if _path_exists(p)],
                 "database_rows": table_rows(home, thread_id)}
 
 
 MAX_FORK_HEADER_BYTES = 16 * 1024 * 1024
-_COMPLETE_FORKED_FROM_RE = re.compile(
-    rb'"forked_from_id"\s*:\s*(?:null|"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")'
-)
 
 
-def _read_history_header(path, *, thread_id=None, allow_incomplete_other=False):
+def _read_history_header(path):
     p = Path(path)
     st = _lstat_optional(p)
     if st is None:
@@ -187,11 +219,12 @@ def _read_history_header(path, *, thread_id=None, allow_incomplete_other=False):
         from compression import zstd as _zstd
     except ImportError:
         _zstd = None
-    if p.suffix == ".zst" and _zstd is None:
+    is_zst = p.suffix.casefold() == ".zst"
+    if is_zst and _zstd is None:
         return ("unchecked", None)
     read_errors = (OSError, EOFError, _zstd.ZstdError) if _zstd is not None else (OSError, EOFError)
     try:
-        opener = _zstd.open if p.suffix == ".zst" else Path.open
+        opener = _zstd.open if is_zst else Path.open
         with opener(p, "rb") as stream:
             raw = stream.readline(MAX_FORK_HEADER_BYTES + 1)
     except (FileNotFoundError, NotADirectoryError):
@@ -201,39 +234,65 @@ def _read_history_header(path, *, thread_id=None, allow_incomplete_other=False):
     if len(raw) > MAX_FORK_HEADER_BYTES:
         raise CleanupError(f"Rollout header exceeds size limit: {p}")
     if len(raw) == 0:
-        if allow_incomplete_other:
-            return ("pass", None)
         raise CleanupError(f"Unreadable empty rollout header: {p}")
     try:
-        header = json.loads(raw)
-    except ValueError:
-        header = None
-    if isinstance(header, dict) and isinstance(header.get("payload"), dict):
-        return ("header", header)
-    if allow_incomplete_other and thread_id is not None:
-        matches = list(_COMPLETE_FORKED_FROM_RE.finditer(raw))
-        if matches and all(m.group(1) is None or m.group(1).decode("ascii") != thread_id for m in matches):
-            return ("pass", None)
-    raise CleanupError(f"Unreadable rollout header: {p}")
+        header = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise CleanupError(f"Unreadable rollout header: {p}") from exc
+    if not isinstance(header, dict) or header.get("type") != "session_meta":
+        raise CleanupError(f"Unreadable rollout header: {p}")
+    payload = header.get("payload")
+    if not isinstance(payload, dict):
+        raise CleanupError(f"Unreadable rollout header: {p}")
+    payload_id = _canonical_uuid_ci(payload.get("id"))
+    if payload_id is None:
+        raise CleanupError(f"Invalid payload.id in rollout header: {p}")
+    raw_parent = payload.get("forked_from_id")
+    if raw_parent is None:
+        forked_from_id = None
+    else:
+        forked_from_id = _canonical_uuid_ci(raw_parent)
+        if forked_from_id is None:
+            raise CleanupError(f"Invalid forked_from_id in rollout header: {p}")
+    return ("header", {
+        "id": payload_id,
+        "forked_from_id": forked_from_id,
+        "fork_boundary": payload.get("forked_from_ordinal_exclusive"),
+    })
 
 
 def fork_dependents(home, thread_id, unchecked=None):
-    result = []
+    tid_cf = thread_id.casefold()
+    candidates = []
     with closing(readonly(Path(home) / "state_5.sqlite")) as conn:
-        for tid, path in conn.execute("SELECT id,rollout_path FROM threads WHERE id!=?", (thread_id,)):
-            p = Path(path)
-            outcome, header = _read_history_header(p, thread_id=thread_id, allow_incomplete_other=True)
-            if outcome in ("missing", "pass"):
-                continue
-            if outcome == "unchecked":
-                if unchecked is not None:
-                    unchecked.append(str(p))
-                continue
-            meta = header["payload"]
-            if meta.get("forked_from_id") == thread_id:
-                result.append({"thread_id": tid, "source_thread_id": thread_id,
-                               "fork_boundary": meta.get("forked_from_ordinal_exclusive")})
-    return sorted(result, key=lambda r: r["thread_id"])
+        for _tid, path in conn.execute("SELECT id,rollout_path FROM threads WHERE id!=?", (thread_id,)):
+            candidates.extend(_history_variants(path))
+    for name in ("sessions", "archived_sessions"):
+        candidates.extend(_walk_files_matching(Path(home) / name, _is_history_filename))
+    seen = set()
+    dependents = {}
+    for p in candidates:
+        key = os.path.normcase(os.path.abspath(p))
+        if key in seen:
+            continue
+        seen.add(key)
+        outcome, meta = _read_history_header(p)
+        if outcome == "missing":
+            continue
+        if outcome == "unchecked":
+            if unchecked is not None:
+                unchecked.append(str(p))
+            continue
+        dep_id = meta["id"]
+        if dep_id == tid_cf:
+            continue
+        if meta["forked_from_id"] == tid_cf and dep_id not in dependents:
+            dependents[dep_id] = {
+                "thread_id": dep_id,
+                "source_thread_id": thread_id,
+                "fork_boundary": meta["fork_boundary"],
+            }
+    return sorted(dependents.values(), key=lambda r: r["thread_id"])
 
 
 def claude_snapshot(home, thread_id):
@@ -342,19 +401,22 @@ def live_claude_ids(home):
     before_processes = windows_processes()
     observed = []
     for entry in _scandir_entries(Path(home) / "sessions"):
-        if not entry.name.endswith(".json"):
+        if not entry.name.casefold().endswith(".json"):
             continue
         path = Path(entry.path)
         try:
             text = path.read_text(encoding="utf-8")
         except (FileNotFoundError, NotADirectoryError):
             continue
+        except UnicodeDecodeError:
+            record = None
         except OSError as exc:
             raise CleanupError(f"Unreadable live Claude session registration: {path}") from exc
-        try:
-            record = json.loads(text)
-        except ValueError:
-            record = None
+        else:
+            try:
+                record = json.loads(text)
+            except ValueError:
+                record = None
         observed.append((path, record))
     after_processes = windows_processes()
     all_processes = before_processes + after_processes

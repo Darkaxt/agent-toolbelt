@@ -239,27 +239,22 @@ class CleanupTests(unittest.TestCase):
             found = cleanup.fork_dependents(home, ID)
             self.assertEqual(found, [{"thread_id": OTHER, "source_thread_id": ID, "fork_boundary": 7}])
 
-    def test_fork_dependents_cut_line_refuses_when_id_present_and_skips_when_absent(self):
-        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
-            home = Path(value)
-            cut_with_id = home / "cut-with-id.jsonl"
-            cut_with_id.write_text('{"payload":{"forked_from_id":"' + ID + '"', encoding="utf-8")
-            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
-                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
-                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(cut_with_id)))
-                c.commit()
-            with self.assertRaisesRegex(cleanup.CleanupError, "cut-with-id\\.jsonl"):
-                cleanup.fork_dependents(home, ID)
-
-        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
-            home = Path(value)
-            cut_without_id = home / "cut-unrelated.jsonl"
-            cut_without_id.write_text('{"payload":{"forked_from_id":"' + OTHER + '"', encoding="utf-8")
-            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
-                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
-                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(cut_without_id)))
-                c.commit()
-            self.assertEqual(cleanup.fork_dependents(home, ID), [])
+    def test_fork_dependents_cut_lines_always_refuse(self):
+        for name, content in (
+            ("cut-with-id.jsonl", '{"payload":{"forked_from_id":"' + ID + '"'),
+            ("cut-unrelated.jsonl", '{"payload":{"forked_from_id":"' + OTHER + '"'),
+        ):
+            with self.subTest(name=name):
+                with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+                    home = Path(value)
+                    cut = home / name
+                    cut.write_text(content, encoding="utf-8")
+                    with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                        c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                        c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(cut)))
+                        c.commit()
+                    with self.assertRaisesRegex(cleanup.CleanupError, name.replace(".", "\\.")):
+                        cleanup.fork_dependents(home, ID)
 
     def test_fork_dependents_skips_vanished_rollout(self):
         with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
@@ -352,30 +347,28 @@ class CleanupTests(unittest.TestCase):
                 with self.assertRaisesRegex(cleanup.CleanupError, "beyond-limit\\.jsonl"):
                     cleanup.fork_dependents(home, ID)
 
-    def test_fork_dependents_refuses_cut_id_in_middle_and_passes_complete_other_or_empty(self):
-        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
-            home = Path(value)
-            cut_mid = home / "cut-mid.jsonl"
-            cut_mid.write_text('{"payload":{"forked_from_id":"' + ID[:13], encoding="utf-8")
-            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
-                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
-                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(cut_mid)))
-                c.commit()
-            with self.assertRaisesRegex(cleanup.CleanupError, "cut-mid\\.jsonl"):
-                cleanup.fork_dependents(home, ID)
-
-        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
-            home = Path(value)
-            cut_null = home / "cut-null.jsonl"
-            cut_null.write_text('{"payload":{"forked_from_id": null, "extra":', encoding="utf-8")
-            empty = home / "empty.jsonl"
-            empty.write_text("", encoding="utf-8")
-            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
-                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
-                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(cut_null)))
-                c.execute("INSERT INTO threads VALUES (?,?)", ("cccccccc-cccc-4ccc-8ccc-cccccccccccc", str(empty)))
-                c.commit()
-            self.assertEqual(cleanup.fork_dependents(home, ID), [])
+    def test_fork_dependents_refuses_malformed_nested_empty_wrong_type_and_bad_utf8(self):
+        cases = [
+            ("cut-mid.jsonl", ('{"payload":{"forked_from_id":"' + ID[:13]).encode("utf-8")),
+            ("nested-null-cut.jsonl", ('{"type":"session_meta","payload":{"extra":{"forked_from_id":null},"forked_from_id":"' + ID[:13]).encode("utf-8")),
+            ("malformed-parent.jsonl", (json.dumps({"type": "session_meta", "payload": {"id": OTHER, "forked_from_id": "not-a-uuid"}}) + "\n").encode("utf-8")),
+            ("empty.jsonl", b""),
+            ("wrong-type.jsonl", (json.dumps({"type": "response_item", "payload": {"id": OTHER}}) + "\n").encode("utf-8")),
+            ("invalid-id.jsonl", (json.dumps({"type": "session_meta", "payload": {"id": "short-id"}}) + "\n").encode("utf-8")),
+            ("bad-utf8.jsonl", b'{"type":"session_meta","payload":{"id":"\xff\xfe"}}'),
+        ]
+        for filename, raw in cases:
+            with self.subTest(filename=filename):
+                with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+                    home = Path(value)
+                    target = home / filename
+                    target.write_bytes(raw)
+                    with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                        c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                        c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(target)))
+                        c.commit()
+                    with self.assertRaisesRegex(cleanup.CleanupError, filename.replace(".", "\\.")):
+                        cleanup.fork_dependents(home, ID)
 
     def test_access_errors_on_lstat_scandir_and_open_refuse_naming_path(self):
         with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
@@ -624,6 +617,161 @@ class CleanupTests(unittest.TestCase):
                 with self.assertRaisesRegex(cleanup.CleanupError, "history\\.jsonl"):
                     cleanup.delete_claude(packet)
             self.assertTrue(main.exists())
+
+    def test_fork_dependents_resolves_compressed_registered_path(self):
+        import sys
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            main_rollout = home / "sessions" / f"rollout-main-{ID}.jsonl"
+            main_rollout.parent.mkdir(parents=True)
+            main_rollout.write_text(json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n", encoding="utf-8")
+            recorded = home / "archived_sessions" / f"rollout-fork-{OTHER}.jsonl"
+            recorded.parent.mkdir(parents=True)
+            compressed = recorded.with_name(recorded.name + ".zst")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,name TEXT,archived INTEGER,rollout_path TEXT)")
+                c.execute("CREATE TABLE thread_spawn_edges(parent_thread_id TEXT,child_thread_id TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (ID, "main", 0, str(main_rollout)))
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (OTHER, "fork", 1, str(recorded)))
+                c.commit()
+
+            try:
+                from compression import zstd
+            except ImportError:
+                zstd = None
+
+            if zstd is not None:
+                payload = (json.dumps({"type": "session_meta", "payload": {"id": OTHER, "forked_from_id": ID, "forked_from_ordinal_exclusive": 5}}) + "\n").encode("utf-8")
+                compressed.write_bytes(zstd.compress(payload))
+                found = cleanup.fork_dependents(home, ID)
+                self.assertEqual(found, [{"thread_id": OTHER, "source_thread_id": ID, "fork_boundary": 5}])
+            else:
+                compressed.write_bytes(b"zst-bytes")
+
+            with patch.dict(sys.modules, {"compression": None, "compression.zstd": None}):
+                packet = cleanup.plan("codex", home, ID)
+                self.assertIn(str(compressed), packet["snapshot"]["unchecked_histories"])
+                with patch.object(cleanup, "CodexRPC") as rpc:
+                    with self.assertRaisesRegex(cleanup.CleanupError, "Python 3\\.14"):
+                        cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+                    rpc.assert_not_called()
+
+    def test_codex_snapshot_resolves_compressed_selected_rollout(self):
+        import sys
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            recorded = home / "archived_sessions" / f"rollout-main-{ID}.jsonl"
+            recorded.parent.mkdir(parents=True)
+            compressed = recorded.with_name(recorded.name + ".zst")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,name TEXT,archived INTEGER,rollout_path TEXT)")
+                c.execute("CREATE TABLE thread_spawn_edges(parent_thread_id TEXT,child_thread_id TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (ID, "main", 1, str(recorded)))
+                c.commit()
+
+            try:
+                from compression import zstd
+            except ImportError:
+                zstd = None
+
+            if zstd is not None:
+                compressed.write_bytes(zstd.compress((json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n").encode("utf-8")))
+                packet = cleanup.plan("codex", home, ID)
+                self.assertEqual([f["path"] for f in packet["snapshot"]["files"]], [str(compressed)])
+            else:
+                compressed.write_bytes(b"zst-bytes")
+
+            with patch.dict(sys.modules, {"compression": None, "compression.zstd": None}):
+                packet = cleanup.plan("codex", home, ID)
+                self.assertIn(str(compressed), packet["snapshot"]["unchecked_histories"])
+
+    def test_fork_dependents_finds_unregistered_moved_and_deduplicates_both_names(self):
+        third = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            archived = home / "archived_sessions"
+            sessions.mkdir()
+            archived.mkdir()
+            # Unregistered fork on disk
+            (sessions / f"rollout-{OTHER}.jsonl").write_text(
+                json.dumps({"type": "session_meta", "payload": {"id": OTHER, "forked_from_id": ID, "forked_from_ordinal_exclusive": 3}}) + "\n",
+                encoding="utf-8",
+            )
+            # Moved fork (recorded elsewhere, actually in archived_sessions)
+            (archived / f"rollout-{third}.jsonl").write_text(
+                json.dumps({"type": "session_meta", "payload": {"id": third, "forked_from_id": ID, "forked_from_ordinal_exclusive": 8}}) + "\n",
+                encoding="utf-8",
+            )
+            # Selected thread's own file on disk must not be treated as a dependent
+            (sessions / f"rollout-{ID}.jsonl").write_text(
+                json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n",
+                encoding="utf-8",
+            )
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (third, str(home / "missing-old-location.jsonl")))
+                c.commit()
+            found = cleanup.fork_dependents(home, ID)
+            self.assertEqual([r["thread_id"] for r in found], sorted([OTHER, third]))
+
+            try:
+                from compression import zstd
+            except ImportError:
+                zstd = None
+            if zstd is not None:
+                # Both .jsonl and .jsonl.zst present for OTHER -> still listed once
+                (sessions / f"rollout-{OTHER}.jsonl.zst").write_bytes(
+                    zstd.compress((json.dumps({"type": "session_meta", "payload": {"id": OTHER, "forked_from_id": ID, "forked_from_ordinal_exclusive": 3}}) + "\n").encode("utf-8"))
+                )
+                found_both = cleanup.fork_dependents(home, ID)
+                self.assertEqual([r["thread_id"] for r in found_both], sorted([OTHER, third]))
+
+    def test_case_insensitive_registration_and_rollout_discovery(self):
+        processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            (sessions / "2.JSON").write_text(json.dumps({"pid": 2, "sessionId": ID}), encoding="utf-8")
+            with patch.object(cleanup, "windows_processes", return_value=processes):
+                self.assertEqual(cleanup.live_claude_ids(home), [ID])
+
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            main_rollout = home / "sessions" / f"rollout-main-{ID}.jsonl"
+            main_rollout.parent.mkdir(parents=True)
+            main_rollout.write_text(json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n", encoding="utf-8")
+            upper_earlier = home / "archived_sessions" / f"ROLLOUT-{ID.upper()}.JSONL"
+            upper_earlier.parent.mkdir(parents=True)
+            upper_earlier.write_text(json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n", encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,name TEXT,archived INTEGER,rollout_path TEXT)")
+                c.execute("CREATE TABLE thread_spawn_edges(parent_thread_id TEXT,child_thread_id TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (ID, "main", 0, str(main_rollout)))
+                c.commit()
+            packet = cleanup.plan("codex", home, ID)
+            self.assertIn(str(upper_earlier), [f["path"] for f in packet["snapshot"]["files"]])
+
+    def test_live_detection_handles_truncated_utf8_session_registration(self):
+        processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
+        bad_utf8 = b'{"pid": 99999, "note": "\xc3'
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            (sessions / "99999.json").write_bytes(bad_utf8)
+            with patch.object(cleanup, "windows_processes", return_value=processes):
+                self.assertEqual(cleanup.live_claude_ids(home), [])
+
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            (sessions / "2.json").write_bytes(bad_utf8)
+            with patch.object(cleanup, "windows_processes", return_value=processes):
+                with self.assertRaisesRegex(cleanup.CleanupError, "2\\.json"):
+                    cleanup.live_claude_ids(home)
 
 
 class NativeActivityTests(unittest.TestCase):

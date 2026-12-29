@@ -4,7 +4,7 @@ description: Permanently retire explicitly selected inactive Codex or Claude con
 license: MIT
 metadata:
   version: "0.1.2"
-  compatibility: Windows, Python 3.11+, pinned psutil requirements, installed Codex app-server and transactional-cleanup filesystem runtime. Codex and Claude.
+  compatibility: Windows, Python 3.11+ (Python 3.14+ required to delete Codex conversations once histories are compressed), pinned psutil requirements, installed Codex app-server and transactional-cleanup filesystem runtime. Codex and Claude.
 ---
 
 # Permanent Thread Cleanup
