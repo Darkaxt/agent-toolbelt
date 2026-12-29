@@ -280,6 +280,63 @@ class CleanupTests(unittest.TestCase):
             with patch.object(Path, "open", vanish_on_open):
                 self.assertEqual(cleanup.fork_dependents(home, ID), [])
 
+    def test_fork_dependents_reads_zstd_compressed_rollout(self):
+        try:
+            from compression import zstd
+        except ImportError:
+            self.skipTest("compression.zstd requires Python 3.14+")
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            rollout = home / "dependent.jsonl.zst"
+            payload = (json.dumps({"type": "session_meta", "payload": {"id": OTHER, "forked_from_id": ID, "forked_from_ordinal_exclusive": 9}}) + "\n").encode("utf-8")
+            rollout.write_bytes(zstd.compress(payload))
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(rollout)))
+                c.commit()
+            found = cleanup.fork_dependents(home, ID)
+            self.assertEqual(found, [{"thread_id": OTHER, "source_thread_id": ID, "fork_boundary": 9}])
+
+    def test_fork_dependents_refuses_truncated_zstd_rollout(self):
+        try:
+            from compression import zstd
+        except ImportError:
+            self.skipTest("compression.zstd requires Python 3.14+")
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            rollout = home / "truncated.jsonl.zst"
+            payload = (json.dumps({"type": "session_meta", "payload": {"id": OTHER, "forked_from_id": ID}}) + "\n").encode("utf-8")
+            compressed = zstd.compress(payload)
+            rollout.write_bytes(compressed[: max(1, len(compressed) // 2)])
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(rollout)))
+                c.commit()
+            with self.assertRaisesRegex(cleanup.CleanupError, "truncated\\.jsonl\\.zst"):
+                cleanup.fork_dependents(home, ID)
+
+    def test_codex_snapshot_records_unchecked_zst_and_delete_codex_refuses(self):
+        import sys
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            main_rollout = home / "main.jsonl"
+            main_rollout.write_text(json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n", encoding="utf-8")
+            zst_rollout = home / "compressed.jsonl.zst"
+            zst_rollout.write_bytes(b"not-checked-without-zstd")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,name TEXT,archived INTEGER,rollout_path TEXT)")
+                c.execute("CREATE TABLE thread_spawn_edges(parent_thread_id TEXT,child_thread_id TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (ID, "main", 0, str(main_rollout)))
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (OTHER, "other", 0, str(zst_rollout)))
+                c.commit()
+            with patch.dict(sys.modules, {"compression": None, "compression.zstd": None}):
+                packet = cleanup.plan("codex", home, ID)
+                self.assertEqual(packet["snapshot"]["unchecked_histories"], [str(zst_rollout)])
+                with patch.object(cleanup, "CodexRPC") as rpc:
+                    with self.assertRaisesRegex(cleanup.CleanupError, "Python 3\\.14"):
+                        cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+                    rpc.assert_not_called()
+
 
 class NativeActivityTests(unittest.TestCase):
     def native(self, processes, pids=()):

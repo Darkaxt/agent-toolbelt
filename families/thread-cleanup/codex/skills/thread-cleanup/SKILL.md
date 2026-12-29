@@ -70,8 +70,10 @@ Inspect the complete child tree, verify each child inactive, delete leaves first
 then re-plan the parent after its child edges are removed. Protect current chats,
 unselected dependent chats and selected exclusions. Changed source snapshots
 require a renewed plan; an application error is not permission for custom SQL.
-Also inspect `fork_dependents`: these are history dependencies, not child-agent
-edges. The application refuses deletion while surviving forks reference the
+Also inspect `fork_dependents` (history dependencies, not child-agent edges) and
+`unchecked_histories` (compressed `.zst` histories that require Python 3.14 or
+later to inspect, which also block deletion). The application refuses deletion
+while surviving forks reference the
 source. Preserve unselected/current forks; do not edit lineage headers or database
 content to circumvent that refusal. Use an independently accepted replacement
 chat before retiring the dependent fork, then its ancestor chain.

@@ -109,9 +109,12 @@ def codex_snapshot(home, thread_id):
                         header = json.loads(stream.readline())
                     if header.get("type") == "session_meta" and header.get("payload", {}).get("id") == thread_id:
                         paths.add(path)
+        unchecked = []
+        dependents = fork_dependents(home, thread_id, unchecked=unchecked)
         return {"id": thread_id, "name": row["name"] if "name" in row.keys() else row["title"],
                 "archived": bool(row["archived"]), "children": children,
-                "fork_dependents": fork_dependents(home, thread_id),
+                "fork_dependents": dependents,
+                "unchecked_histories": sorted(unchecked),
                 "files": [safe_file(p, home) for p in sorted(paths) if p.exists()],
                 "database_rows": table_rows(home, thread_id)}
 
@@ -119,20 +122,22 @@ def codex_snapshot(home, thread_id):
 MAX_FORK_HEADER_BYTES = 16 * 1024 * 1024
 
 
-def fork_dependents(home, thread_id):
+def fork_dependents(home, thread_id, unchecked=None):
     result = []
     tid_bytes = thread_id.encode("utf-8")
     try:
         from compression import zstd as _zstd
     except ImportError:
         _zstd = None
-    read_errors = (OSError, _zstd.ZstdError) if _zstd is not None else (OSError,)
+    read_errors = (OSError, EOFError, _zstd.ZstdError) if _zstd is not None else (OSError, EOFError)
     with closing(readonly(Path(home) / "state_5.sqlite")) as conn:
         for tid, path in conn.execute("SELECT id,rollout_path FROM threads WHERE id!=?", (thread_id,)):
             p = Path(path)
             if not p.is_file():
                 continue
             if p.suffix == ".zst" and _zstd is None:
+                if unchecked is not None:
+                    unchecked.append(str(p))
                 continue
             try:
                 opener = _zstd.open if p.suffix == ".zst" else Path.open
@@ -319,6 +324,11 @@ def delete_codex(packet, executable, activity):
         raise CleanupError("Delete verified inactive children first, then review this parent again")
     if packet["snapshot"].get("fork_dependents"):
         raise CleanupError("Surviving forks still reference this history: " + ", ".join(r["thread_id"] for r in packet["snapshot"]["fork_dependents"]))
+    if packet["snapshot"].get("unchecked_histories"):
+        raise CleanupError(
+            "Compressed histories could not be checked for fork dependents (Python 3.14 or later is required): "
+            + ", ".join(packet["snapshot"]["unchecked_histories"])
+        )
     rpc = CodexRPC(executable, home)
     try:
         rpc.request("thread/delete", {"threadId": tid})
