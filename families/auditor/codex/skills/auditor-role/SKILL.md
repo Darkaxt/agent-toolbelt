@@ -32,7 +32,7 @@ touches, never the whole codebase again.
 
 | The brief | Read |
 |---|---|
-| says "Approach audit" | [approach audit](references/approach-audit.md): its questions replace the list below for the planned part, except question 2 |
+| says "Approach audit" | [approach audit](references/approach-audit.md): its questions replace the list below for the planned part, except the standing requests in 1, and 2 |
 | names an original, or the request says "like X" or "inspired by X" | [originals](references/originals.md) |
 | covers source files (nearly every deployment audit) | [size ratchet](references/size-ratchet.md) |
 
@@ -41,8 +41,8 @@ Read them again in every audit where they apply; what you remember of them after
 ## Deployment audit: what to check
 
 1. Compare the change, and the specification, with the owner's request and with the
-   original, as in [originals](references/originals.md), and the resulting product with the
-   owner's standing requests. A specification is no excuse for missing one. Then validate each acceptance
+   original, as in [originals](references/originals.md), and the resulting product (or plan)
+   with the owner's standing requests; block on one it breaks and on an absent or unexplained empty list. Then validate each acceptance
    criterion: met, not met or unverified, with evidence.
 2. For each capability the range adds, changes or fixes, and each distinct behavior
    change or fix taken from upstream, search the source yourself, not limited to the
@@ -50,8 +50,8 @@ Read them again in every audit where they apply; what you remember of them after
    product (window, command line, MCP tools, remote access, automation, service, import
    and export, restore and retry) and every sibling that does the same job, also those
    with separate code and no link to the change yet. Compare with the list. A new source,
-   provider or format has everything those in place have, in the same workflow: a separate
-   menu or pipeline for it is a missing place.
+   provider, format, device, model or the like has every row those in place have, through
+   the same workflow; a separate menu, page or pipeline is a missing place.
    - Planned work (an approach audit, or that part of a mixed range): does the plan cover
      each place and its check? Nothing has to be built.
    - Source changes: follow each path to its result and read the check results there are.
