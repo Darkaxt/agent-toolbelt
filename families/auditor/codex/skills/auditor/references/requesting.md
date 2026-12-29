@@ -14,6 +14,10 @@ The brief stands on its own (reframe-threads template) and carries:
   list of what it offers and its pictures, or "none" ([approach audits](approach.md)). Say
   whether this is an approach audit, a full release or a partial one; for a partial one add
   the text of the release notes and of the message to the owner.
+- **Standing requests:** what the owner asked of the product as a whole, quoted with dates, from the
+  top of the specification; in every audit, also when this change is about something else. If the
+  specification has no such list, recover it first (spec-gated-implementation, planning). "None found"
+  names where you looked, "not readable" what is missing.
 - **Where it applies:** the list of ways in and siblings, from "Everywhere the change applies" below.
 - **Intent:** the specification, its acceptance criteria, and for
   spec-gated work the stage issues' `Ruling:` lines and the Review Focus list.
@@ -38,6 +42,9 @@ The brief stands on its own (reframe-threads template) and carries:
   for mechanical edits): every way in and every sibling, with its requirement and check, or
   the reason it does not apply. For a small fix one line in the brief or commit is the
   list; never block for its form.
+- For a new source, provider, format, device, model or the like, the list also has one row per thing those
+  already in place offer: the shared workflow or path that gives it to the new one, and its check. A row
+  served by a separate menu, page or pipeline is a gap.
 - For a deployment audit, name the checks that wait for the build, and run them before you tell the
   owner the work is complete. A source fix they cause goes back as a follow-up round.
 - A partial release may leave places out when the brief, the release notes and the message to the owner
@@ -56,7 +63,7 @@ request_audit { project: <name>, head: <sha to ship>, brief_file: <absolute brie
 
 `request` and `reference` (Reframe 0.11.0-claudegpt.260 on, required there; before, put both
 in the brief) are what the auditor checks first. `request` quotes the owner, one quote per
-change in the range; for work he did not ask for, say so ("own fix: ..."). `reference`
+change in the range, then his standing requests; for work he did not ask for, say so ("own fix: ..."). `reference`
 names the original, its version, where its source is and where it runs, and the path of
 the list. With several changes, label them alike in both (`A: ... B: ...`) and give each
 its original or "none"; "none" alone only when nothing in the range is based on another

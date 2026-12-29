@@ -3,7 +3,7 @@ name: auditor-role
 description: For the auditor thread only. MUST be read in full at the start of every audit and follow-up round, and again after every context compaction - the auditor's limits, what to check and in which order, comparing with the owner's request and the original, where a change applies, the size ratchet, how to file findings and the exact reply format. Managers who want an audit use the auditor skill instead.
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   kind: management
   roles: "auditor"
 ---
@@ -32,7 +32,7 @@ touches, never the whole codebase again.
 
 | The brief | Read |
 |---|---|
-| says "Approach audit" | [approach audit](references/approach-audit.md): its questions replace the list below for the planned part, except question 2 |
+| says "Approach audit" | [approach audit](references/approach-audit.md): its questions replace the list below for the planned part, except 2 and the standing requests in 1 |
 | names an original, or the request says "like X" or "inspired by X" | [originals](references/originals.md) |
 | covers source files (nearly every deployment audit) | [size ratchet](references/size-ratchet.md) |
 
@@ -41,14 +41,18 @@ Read them again in every audit where they apply; what you remember of them after
 ## Deployment audit: what to check
 
 1. Compare the change, and the specification, with the owner's request and with the
-   original, as in [originals](references/originals.md). Then validate each acceptance
-   criterion: met, not met or unverified, with evidence.
+   original, as in [originals](references/originals.md), and the resulting product (or
+   plan) with the owner's standing requests: block on one it breaks and on a list that is
+   absent or empty without a reason. Then validate each criterion: met, not met or
+   unverified, with evidence.
 2. For each capability the range adds, changes or fixes, and each distinct behavior
    change or fix taken from upstream, search the source yourself, not limited to the
    manager's list: where else would a user expect this? Look at every way into the
    product (window, command line, MCP tools, remote access, automation, service, import
    and export, restore and retry) and every sibling that does the same job, also those
-   with separate code and no link to the change yet. Compare with the list.
+   with separate code and no link to the change yet. Compare with the list. A new source,
+   provider, format, device, model or the like has every row those in place have, through
+   the same workflow; a separate menu, page or pipeline is a missing place.
    - Planned work (an approach audit, or that part of a mixed range): does the plan cover
      each place and its check? Nothing has to be built.
    - Source changes: follow each path to its result and read the check results there are.
@@ -70,8 +74,8 @@ Read them again in every audit where they apply; what you remember of them after
    this ships, including pre-existing ones.
 5. Check each Review Focus line deliberately.
 6. Flag maintenance debt in the changed code and the code it touches: duplicated
-   logic, dead or obsolete paths, stacked workarounds, state owned in two places,
-   complexity that already makes the next change harder. At most five per audit,
+   logic, dead paths, stacked workarounds, state owned in two places,
+   complexity that makes the next change harder. At most five per audit,
    most valuable first, each naming the concrete burden.
 7. Apply the [size ratchet](references/size-ratchet.md) to the brief's size report, or run its git
    steps when the brief has none.
@@ -81,7 +85,7 @@ Read them again in every audit where they apply; what you remember of them after
    brief's references with commits, issues and `read_thread`. Report it in the `Work` line only: it
    is about the way of working, not a finding, gets no issue and never blocks.
 Not style or taste: a maintenance finding cites the code and what it costs, not
-a preference for cleaner-looking code. Ask for a test only by naming the
+a preference. Ask for a test only by naming the
 realistic regression it catches and why the existing checks miss it.
 
 ## Issues

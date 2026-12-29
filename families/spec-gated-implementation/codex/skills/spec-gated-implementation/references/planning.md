@@ -11,6 +11,14 @@ The specification must contain clear requirements and acceptance criteria. Give 
 Quote the user's request in his own words at the top of the specification. When the
 specification is narrower than those words, the words count.
 
+What he asks of the product as a whole (one workflow, simple menus, automatic choice)
+holds for every later feature. Keep these requests in
+their own list at the top of the specification, quoted with their dates, and check each
+new design against all of them, not only against the request that started it. An older
+specification without the list gets it with the next change, however small: search the
+project's earlier conversation, issues and documents for his words. Write "none found" with
+where you looked, or name what you could not read; never leave it empty.
+
 ### Work Based On An Original
 
 A port, migration, replacement or integration of an existing program, and anything
@@ -55,6 +63,15 @@ implement:
   export, restore and retry.
 - **Siblings:** every other game, app, platform, edition or integration in the project
   that does the same job, also when the request or upstream names only one.
+- **A new one of a kind** (source, provider, format, device, model): "each new source must
+  be integrated in parity with what is already in place" (owner, 2026-12-29). List
+  everything the ones in place offer, one row each: menus, collections and presets,
+  automatic selection and fallback, status, repair, updates, download management,
+  settings. The new one gets every row, in the same workflow; a single row may be left
+  out for a reason of step 2 (a read-only provider has no write), named to the user where
+  he meets it. A separate menu, page or pipeline for it is a missing row, however complete
+  it is: a left-out row never justifies one, and restructuring existing code is part of
+  the work, not a reason.
 
 1. **Start from what the user wants to do**, not from the changed code. Ask of every way in
    and every sibling whether a user could expect this there, then look in the source:
