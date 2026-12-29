@@ -143,8 +143,17 @@ def _is_history_filename(name):
     return cf.endswith(".jsonl") or cf.endswith(".jsonl.zst")
 
 
+def _normalize_win_path(path):
+    raw = str(path)
+    if raw[:8].casefold() == "\\\\?\\unc\\":
+        return Path("\\\\" + raw[8:])
+    if len(raw) >= 6 and raw.startswith("\\\\?\\") and raw[4].isalpha() and raw[5] == ":":
+        return Path(raw[4:])
+    return Path(path)
+
+
 def _history_variants(path):
-    p = Path(path)
+    p = _normalize_win_path(path)
     variants = [p]
     if p.name.casefold().endswith(".zst"):
         variants.append(p.with_name(p.name[:-4]))

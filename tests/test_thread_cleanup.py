@@ -773,6 +773,59 @@ class CleanupTests(unittest.TestCase):
                 with self.assertRaisesRegex(cleanup.CleanupError, "2\\.json"):
                     cleanup.live_claude_ids(home)
 
+    def test_win_extended_length_rollout_paths_normalize_and_still_enforce_home_boundary(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value) / "home"
+            outside = Path(value) / "outside"
+            (home / "sessions").mkdir(parents=True)
+            (home / "archived_sessions").mkdir(parents=True)
+            outside.mkdir(parents=True)
+
+            # 1) Selected thread with \\?\ prefixed plain .jsonl path -> listed once with plain path
+            main_plain = home / "sessions" / f"rollout-main-{ID}.jsonl"
+            main_plain.write_text(json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n", encoding="utf-8")
+            prefixed_main = "\\\\?\\" + str(main_plain.resolve())
+
+            # Fork registered with \\?\ prefixed path -> found once
+            fork_plain = home / "archived_sessions" / f"rollout-fork-{OTHER}.jsonl"
+            fork_plain.write_text(
+                json.dumps({"type": "session_meta", "payload": {"id": OTHER, "forked_from_id": ID, "forked_from_ordinal_exclusive": 4}}) + "\n",
+                encoding="utf-8",
+            )
+            prefixed_fork = "\\\\?\\" + str(fork_plain.resolve())
+
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,name TEXT,archived INTEGER,rollout_path TEXT)")
+                c.execute("CREATE TABLE thread_spawn_edges(parent_thread_id TEXT,child_thread_id TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (ID, "main", 0, prefixed_main))
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (OTHER, "fork", 1, prefixed_fork))
+                c.commit()
+
+            packet = cleanup.plan("codex", home, ID)
+            self.assertEqual([f["path"] for f in packet["snapshot"]["files"]], [str(main_plain.resolve())])
+            self.assertEqual(packet["snapshot"]["fork_dependents"], [{"thread_id": OTHER, "source_thread_id": ID, "fork_boundary": 4}])
+
+            # 2) Selected thread with \\?\ prefixed .jsonl that exists only as .jsonl.zst
+            try:
+                from compression import zstd
+            except ImportError:
+                zstd = None
+            if zstd is not None:
+                main_plain.unlink()
+                main_zst = main_plain.with_name(main_plain.name + ".zst")
+                main_zst.write_bytes(zstd.compress((json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n").encode("utf-8")))
+                packet_zst = cleanup.plan("codex", home, ID)
+                self.assertEqual([f["path"] for f in packet_zst["snapshot"]["files"]], [str(main_zst.resolve())])
+
+            # 3) Prefixed path outside home must still refuse
+            escaped = outside / f"rollout-escaped-{ID}.jsonl"
+            escaped.write_text(json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n", encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("UPDATE threads SET rollout_path=? WHERE id=?", ("\\\\?\\" + str(escaped.resolve()), ID))
+                c.commit()
+            with self.assertRaisesRegex(cleanup.CleanupError, "escaped its application home"):
+                cleanup.plan("codex", home, ID)
+
 
 class NativeActivityTests(unittest.TestCase):
     def native(self, processes, pids=()):
