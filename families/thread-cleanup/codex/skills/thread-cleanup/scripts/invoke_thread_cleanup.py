@@ -28,6 +28,9 @@ class CodexRPCRejectedError(CleanupError):
     pass
 
 
+_COMPLETE_DELETE_OUTCOMES = ("deleted", "already_missing")
+
+
 def _record_step(errors, step, fn):
     try:
         return True, fn()
@@ -628,7 +631,15 @@ def _codex_post_delete(home, tid, packet, post_delete_errors):
     return {"thread_id": tid, "application_delete_completed": True, "database_residuals": rows,
             "file_residuals": residual_files, "unchecked_residuals": unchecked_list,
             "residual_scan_error": residual_scan_error, "post_delete_errors": post_delete_errors,
-            "complete": not post_delete_errors and residual_scan_error is None and not rows and not residual_files and not unchecked_list and recall_cache.get("ok", False),
+            "complete": (
+                not post_delete_errors
+                and residual_scan_error is None
+                and not rows
+                and not residual_files
+                and not unchecked_list
+                and recall_cache.get("ok", False)
+                and all(r["outcome"] in _COMPLETE_DELETE_OUTCOMES for r in rollout_cleanup)
+            ),
             "recall_cache": recall_cache,
             "earlier_rollout_cleanup": rollout_cleanup,
             "database_compacted": False, "application_history_sql_mutated": False,
@@ -845,7 +856,7 @@ def delete_claude(packet, resume=False):
     complete = (
         not index_failed
         and not post_delete_errors
-        and all(r["outcome"] in ("deleted", "already_missing") for r in results)
+        and all(r["outcome"] in _COMPLETE_DELETE_OUTCOMES for r in results)
     )
     return {"thread_id": tid, "complete": complete, "members": results, "indexes": indexes,
             "post_delete_errors": post_delete_errors, "direct_sql_mutation": False}

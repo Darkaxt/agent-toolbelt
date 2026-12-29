@@ -673,6 +673,41 @@ class CodexRolloutTests(unittest.TestCase):
                     cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
             rpc_instance.close.assert_called_once()
 
+    def test_delete_exact_locked_outcome_keeps_complete_false_even_if_file_vanishes(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            fx = CodexRolloutFixture(value)
+            main = fx.write_meta(fx.sessions / f"rollout-main-{ID}.jsonl", ID)
+            earlier = fx.write_meta(fx.archived / f"rollout-earlier-{ID}.jsonl", ID)
+            fx.add_thread(ID, main, name="selected")
+            packet = cleanup.plan("codex", fx.home, ID)
+            after_delete = {"active": False}
+
+            rpc_instance = Mock()
+
+            def fake_request(method, params):
+                if method == "thread/delete":
+                    fx.delete_thread_row(ID)
+                    main.unlink()
+                    after_delete["active"] = True
+                return {}
+
+            rpc_instance.request.side_effect = fake_request
+            real_fs = cleanup.filesystem
+            fake_fs_obj = Mock()
+
+            def locked_then_vanish(member):
+                earlier.unlink()
+                return ("locked", 0)
+
+            fake_fs_obj.delete_exact.side_effect = locked_then_vanish
+            with patch.object(cleanup, "CodexRPC", return_value=rpc_instance), \
+                 patch.object(cleanup, "filesystem", side_effect=lambda: fake_fs_obj if after_delete["active"] else real_fs()):
+                result = cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+            self.assertTrue(result["application_delete_completed"])
+            self.assertEqual(result["file_residuals"], [])
+            self.assertEqual(result["earlier_rollout_cleanup"], [{"path": str(earlier), "outcome": "locked", "deleted_bytes": 0}])
+            self.assertFalse(result["complete"])
+
     def test_malformed_history_during_thread_delete_returns_incomplete_report_with_error(self):
         with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
             fx = CodexRolloutFixture(value)
