@@ -32,7 +32,7 @@ touches, never the whole codebase again.
 
 | The brief | Read |
 |---|---|
-| says "Approach audit" | [approach audit](references/approach-audit.md): its questions replace the list below for the planned part, except the standing requests in 1, and 2 |
+| says "Approach audit" | [approach audit](references/approach-audit.md): its questions replace the list below for the planned part, except 2 and the standing requests in 1 |
 | names an original, or the request says "like X" or "inspired by X" | [originals](references/originals.md) |
 | covers source files (nearly every deployment audit) | [size ratchet](references/size-ratchet.md) |
 
@@ -41,9 +41,10 @@ Read them again in every audit where they apply; what you remember of them after
 ## Deployment audit: what to check
 
 1. Compare the change, and the specification, with the owner's request and with the
-   original, as in [originals](references/originals.md), and the resulting product (or plan)
-   with the owner's standing requests; block on one it breaks and on an absent or unexplained empty list. Then validate each acceptance
-   criterion: met, not met or unverified, with evidence.
+   original, as in [originals](references/originals.md), and the resulting product (or
+   plan) with the owner's standing requests: block on one it breaks and on a list that is
+   absent or empty without a reason. Then validate each criterion: met, not met or
+   unverified, with evidence.
 2. For each capability the range adds, changes or fixes, and each distinct behavior
    change or fix taken from upstream, search the source yourself, not limited to the
    manager's list: where else would a user expect this? Look at every way into the
