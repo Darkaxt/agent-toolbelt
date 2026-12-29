@@ -74,8 +74,8 @@ Read them again in every audit where they apply; what you remember of them after
    this ships, including pre-existing ones.
 5. Check each Review Focus line deliberately.
 6. Flag maintenance debt in the changed code and the code it touches: duplicated
-   logic, dead or obsolete paths, stacked workarounds, state owned in two places,
-   complexity that already makes the next change harder. At most five per audit,
+   logic, dead paths, stacked workarounds, state owned in two places,
+   complexity that makes the next change harder. At most five per audit,
    most valuable first, each naming the concrete burden.
 7. Apply the [size ratchet](references/size-ratchet.md) to the brief's size report, or run its git
    steps when the brief has none.
@@ -85,7 +85,7 @@ Read them again in every audit where they apply; what you remember of them after
    brief's references with commits, issues and `read_thread`. Report it in the `Work` line only: it
    is about the way of working, not a finding, gets no issue and never blocks.
 Not style or taste: a maintenance finding cites the code and what it costs, not
-a preference for cleaner-looking code. Ask for a test only by naming the
+a preference. Ask for a test only by naming the
 realistic regression it catches and why the existing checks miss it.
 
 ## Issues
