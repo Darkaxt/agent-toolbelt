@@ -550,9 +550,16 @@ def _codex_post_delete(home, tid, packet, post_delete_errors):
     ok_recall, recall_cache = _record_step(
         post_delete_errors, "purge_recall_cache", lambda: purge_recall_cache(home, tid)
     )
-    recall_cache = recall_cache if ok_recall else {"ok": False, "failure_kind": "recall_purge_exception"}
+    if not ok_recall:
+        recall_cache = {"ok": False, "failure_kind": "recall_purge_exception"}
+    elif not isinstance(recall_cache, dict):
+        post_delete_errors.append({"step": "purge_recall_cache", "error": "Recall purge returned non-object"})
+        recall_cache = {"ok": False, "failure_kind": "recall_purge_invalid_response"}
     ok_rows, all_rows = _record_step(post_delete_errors, "table_rows", lambda: table_rows(home, tid))
-    rows = [r for r in all_rows if r["rows"]] if ok_rows else []
+    if ok_rows and not isinstance(all_rows, list):
+        post_delete_errors.append({"step": "table_rows", "error": "Row inventory returned non-list"})
+        ok_rows = False
+    rows = [r for r in all_rows if isinstance(r, dict) and r.get("rows")] if ok_rows else []
     rollout_cleanup = []
     if ok_rows and not rows:
         ok_fs, fs = _record_step(post_delete_errors, "filesystem", filesystem)
@@ -573,7 +580,9 @@ def _codex_post_delete(home, tid, packet, post_delete_errors):
                     f"residual_claims:{member['path']}",
                     lambda: _codex_registered_claims(home),
                 )
-                if not ok_claims:
+                if not ok_claims or not (isinstance(claims_pair, tuple) and len(claims_pair) == 2 and isinstance(claims_pair[0], dict)):
+                    if ok_claims:
+                        post_delete_errors.append({"step": f"residual_claims:{member['path']}", "error": "Invalid claims result"})
                     rollout_cleanup.append({"path": member["path"], "outcome": "registration_unreadable", "deleted_bytes": 0})
                     continue
                 claims, _ = claims_pair
@@ -586,7 +595,8 @@ def _codex_post_delete(home, tid, packet, post_delete_errors):
                     target = Path(m["path"]).absolute()
                     if not any(target.is_relative_to(home / root) for root in ("sessions", "archived_sessions")):
                         raise CleanupError("Reviewed residual is outside exact rollout roots")
-                    return fs.delete_exact(m | {"content_sha256": m["sha256"]})
+                    outcome, reclaimed = fs.delete_exact(m | {"content_sha256": m["sha256"]})
+                    return outcome, reclaimed
 
                 ok_del, del_res = _record_step(post_delete_errors, f"delete_exact:{member['path']}", _delete_member)
                 if not ok_del:
@@ -650,6 +660,7 @@ def delete_codex(packet, executable, activity):
             + ", ".join(packet["snapshot"]["unresolved_histories"])
         )
     rpc = CodexRPC(executable, home)
+    rpc_closed = False
     delete_sent = False
     post_delete_errors = []
     try:
@@ -658,13 +669,12 @@ def delete_codex(packet, executable, activity):
         delete_sent = True
         rpc.request("thread/delete", {"threadId": tid})
     except CodexRPCRejectedError:
-        rpc.close()
         raise
     except Exception as exc:
         if not delete_sent:
-            rpc.close()
             raise
         post_delete_errors.append({"step": "thread_delete", "error": str(exc)})
+        rpc_closed = True
         _record_step(post_delete_errors, "rpc_close", rpc.close)
         return {"thread_id": tid, "application_delete_completed": None, "database_residuals": [],
                 "file_residuals": [], "unchecked_residuals": [], "residual_scan_error": None,
@@ -672,7 +682,12 @@ def delete_codex(packet, executable, activity):
                 "earlier_rollout_cleanup": [], "database_compacted": False,
                 "application_history_sql_mutated": False, "orphan_queue_revision_rows_deleted": 0,
                 "direct_sql_mutation": False}
-    _record_step(post_delete_errors, "rpc_close", rpc.close)
+    else:
+        rpc_closed = True
+        _record_step(post_delete_errors, "rpc_close", rpc.close)
+    finally:
+        if not rpc_closed:
+            rpc.close()
     return _codex_post_delete(home, tid, packet, post_delete_errors)
 
 
@@ -688,6 +703,8 @@ def purge_recall_cache(home, tid):
     try:
         output = json.loads(result.stdout)
     except ValueError:
+        return {"ok": False, "failure_kind": "recall_purge_invalid_response"}
+    if not isinstance(output, dict):
         return {"ok": False, "failure_kind": "recall_purge_invalid_response"}
     return output
 

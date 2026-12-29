@@ -628,6 +628,51 @@ class CodexRolloutTests(unittest.TestCase):
             self.assertNotIn("failure_kind", payload)
             self.assertIsNone(payload["result"]["application_delete_completed"])
 
+    def test_recall_helper_non_object_json_returns_incomplete_report(self):
+        from types import SimpleNamespace
+        for stdout_text in ("[]", "null"):
+            with self.subTest(stdout=stdout_text):
+                with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+                    fx = CodexRolloutFixture(value)
+                    main = fx.write_meta(fx.sessions / f"rollout-main-{ID}.jsonl", ID)
+                    fx.add_thread(ID, main, name="selected")
+                    recall_db = fx.home / "cache/codex-thread-recall/index.sqlite"
+                    recall_db.parent.mkdir(parents=True)
+                    recall_db.write_bytes(b"")
+                    wrapper = fx.home / "skills/codex-thread-recall/scripts/invoke_codex_thread_recall.py"
+                    wrapper.parent.mkdir(parents=True)
+                    wrapper.write_text("# stub\n", encoding="utf-8")
+                    packet = cleanup.plan("codex", fx.home, ID)
+
+                    rpc_instance = Mock()
+
+                    def fake_request(method, params):
+                        if method == "thread/delete":
+                            fx.delete_thread_row(ID)
+                            main.unlink()
+                        return {}
+
+                    rpc_instance.request.side_effect = fake_request
+                    with patch.object(cleanup, "CodexRPC", return_value=rpc_instance), \
+                         patch.object(cleanup.subprocess, "run", return_value=SimpleNamespace(stdout=stdout_text, stderr="", returncode=0)):
+                        result = cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+                    self.assertTrue(result["application_delete_completed"])
+                    self.assertFalse(result["complete"])
+                    self.assertEqual(result["recall_cache"], {"ok": False, "failure_kind": "recall_purge_invalid_response"})
+
+    def test_keyboard_interrupt_during_thread_delete_closes_rpc_once_and_propagates(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            fx = CodexRolloutFixture(value)
+            main = fx.write_meta(fx.sessions / f"rollout-main-{ID}.jsonl", ID)
+            fx.add_thread(ID, main, name="selected")
+            packet = cleanup.plan("codex", fx.home, ID)
+            rpc_instance = Mock()
+            rpc_instance.request.side_effect = KeyboardInterrupt("ctrl-c")
+            with patch.object(cleanup, "CodexRPC", return_value=rpc_instance):
+                with self.assertRaises(KeyboardInterrupt):
+                    cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+            rpc_instance.close.assert_called_once()
+
     def test_malformed_history_during_thread_delete_returns_incomplete_report_with_error(self):
         with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
             fx = CodexRolloutFixture(value)
