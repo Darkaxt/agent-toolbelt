@@ -554,6 +554,77 @@ class CleanupTests(unittest.TestCase):
                 with self.assertRaisesRegex(cleanup.CleanupError, "rollout-earlier-"):
                     cleanup.plan("codex", home, ID)
 
+    def test_delete_codex_rechecks_snapshot_after_rpc_startup_and_closes_on_drift(self):
+        from unittest.mock import Mock
+        packet = {
+            "schema": "thread_cleanup.plan.v1",
+            "system": "codex",
+            "home": "unused",
+            "protected_ids": [],
+            "snapshot": {"id": ID, "children": [], "fork_dependents": [], "unchecked_histories": [], "files": []},
+        }
+        rpc_instance = Mock()
+        events = []
+
+        def fake_rpc_ctor(*args, **kwargs):
+            events.append("rpc_start")
+            return rpc_instance
+
+        def fake_snapshot(*args, **kwargs):
+            events.append("snapshot")
+            return {"id": ID, "children": [], "fork_dependents": [], "unchecked_histories": [], "files": [{"path": "changed"}]}
+
+        with patch.object(cleanup, "CodexRPC", side_effect=fake_rpc_ctor), \
+             patch.object(cleanup, "codex_snapshot", side_effect=fake_snapshot):
+            with self.assertRaisesRegex(cleanup.CleanupError, "changed after review"):
+                cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+        self.assertEqual(events, ["rpc_start", "snapshot"])
+        rpc_instance.request.assert_not_called()
+        rpc_instance.close.assert_called_once()
+
+    def test_post_delete_helpers_refuse_access_denied_lstat_and_preserve_claude_history(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            recall_db = home / "cache/codex-thread-recall/index.sqlite"
+            recall_db.parent.mkdir(parents=True)
+            recall_db.write_bytes(b"")
+            queue_db = home / "queue_1.sqlite"
+            queue_db.write_bytes(b"")
+            project = home / "projects/example"
+            project.mkdir(parents=True)
+            main = project / f"{ID}.jsonl"
+            main.write_text('{"sessionId":"' + ID + '"}\n', encoding="utf-8")
+            history = home / "history.jsonl"
+            history.write_text(json.dumps({"sessionId": ID, "display": "keep"}) + "\n", encoding="utf-8")
+            packet = cleanup.plan("claude", home, ID)
+
+            real_lstat = os.lstat
+
+            def deny_target(target):
+                def _lstat(path, *args, **kwargs):
+                    if Path(path) == target:
+                        raise PermissionError(13, "Access denied", str(path))
+                    return real_lstat(path, *args, **kwargs)
+                return _lstat
+
+            with patch.object(os, "lstat", deny_target(recall_db)):
+                with self.assertRaisesRegex(cleanup.CleanupError, "index\\.sqlite"):
+                    cleanup.purge_recall_cache(home, ID)
+
+            with patch.object(os, "lstat", deny_target(queue_db)):
+                with self.assertRaisesRegex(cleanup.CleanupError, "queue_1\\.sqlite"):
+                    cleanup.prune_orphan_queue_revision(home, ID)
+
+            with patch.object(os, "lstat", deny_target(history)):
+                with self.assertRaisesRegex(cleanup.CleanupError, "history\\.jsonl"):
+                    cleanup.prune_index(history, ID)
+
+            with patch.object(cleanup, "live_claude_ids", return_value=[]), \
+                 patch.object(os, "lstat", deny_target(history)):
+                with self.assertRaisesRegex(cleanup.CleanupError, "history\\.jsonl"):
+                    cleanup.delete_claude(packet)
+            self.assertTrue(main.exists())
+
 
 class NativeActivityTests(unittest.TestCase):
     def native(self, processes, pids=()):

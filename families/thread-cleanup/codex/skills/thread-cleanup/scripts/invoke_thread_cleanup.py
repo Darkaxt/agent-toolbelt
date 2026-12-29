@@ -449,10 +449,10 @@ def delete_codex(packet, executable, activity):
             "Compressed histories could not be checked for fork dependents (Python 3.14 or later is required): "
             + ", ".join(packet["snapshot"]["unchecked_histories"])
         )
-    if packet["snapshot"] != codex_snapshot(home, tid):
-        raise CleanupError("Selected history changed after review; inspect a new plan")
     rpc = CodexRPC(executable, home)
     try:
+        if packet["snapshot"] != codex_snapshot(home, tid):
+            raise CleanupError("Selected history changed after review; inspect a new plan")
         rpc.request("thread/delete", {"threadId": tid})
     finally:
         rpc.close()
@@ -480,7 +480,7 @@ def delete_codex(packet, executable, activity):
 
 
 def purge_recall_cache(home, tid):
-    if not (Path(home) / "cache/codex-thread-recall/index.sqlite").exists():
+    if not _path_exists(Path(home) / "cache/codex-thread-recall/index.sqlite"):
         return {"ok": True, "cache_exists": False}
     wrapper = Path(home) / "skills/codex-thread-recall/scripts/invoke_codex_thread_recall.py"
     if not wrapper.is_file():
@@ -498,7 +498,7 @@ def purge_recall_cache(home, tid):
 def prune_orphan_queue_revision(home, tid):
     """Known app deletion omission: remove only content-free orphan queue revisions."""
     path = Path(home) / "queue_1.sqlite"
-    if not path.exists():
+    if not _path_exists(path):
         return 0
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=0)) as queue:
         queue.execute("BEGIN IMMEDIATE")
@@ -517,7 +517,7 @@ def prune_orphan_queue_revision(home, tid):
 
 def prune_index(path, tid):
     """Exclude concurrent appenders while editing only matching session rows."""
-    if not path.exists():
+    if not _path_exists(path):
         return 0
     import ctypes
     import msvcrt
