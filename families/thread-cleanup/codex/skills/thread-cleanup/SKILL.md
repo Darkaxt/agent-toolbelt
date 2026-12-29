@@ -4,7 +4,7 @@ description: Permanently retire explicitly selected inactive Codex or Claude con
 license: MIT
 metadata:
   version: "0.1.2"
-  compatibility: Windows, Python 3.11+, pinned psutil requirements, installed Codex app-server and transactional-cleanup filesystem runtime. Codex and Claude.
+  compatibility: Windows, Python 3.11+ (Python 3.14+ required to delete Codex conversations once histories are compressed), pinned psutil requirements, installed Codex app-server and transactional-cleanup filesystem runtime. Codex and Claude.
 ---
 
 # Permanent Thread Cleanup
@@ -70,8 +70,14 @@ Inspect the complete child tree, verify each child inactive, delete leaves first
 then re-plan the parent after its child edges are removed. Protect current chats,
 unselected dependent chats and selected exclusions. Changed source snapshots
 require a renewed plan; an application error is not permission for custom SQL.
-Also inspect `fork_dependents`: these are history dependencies, not child-agent
-edges. The application refuses deletion while surviving forks reference the
+Also inspect `fork_dependents` (history dependencies, not child-agent edges),
+`unchecked_histories` (compressed `.zst` histories that require Python 3.14 or
+later to inspect, which also block deletion), and `unresolved_histories` (files
+whose header names the selected thread without its ID in the filename or a
+matching registration, which also block deletion). Planning and deletion refuse
+whenever a selected rollout's header names a different thread or another row
+claims a selected segment. The application refuses deletion
+while surviving forks reference the
 source. Preserve unselected/current forks; do not edit lineage headers or database
 content to circumvent that refusal. Use an independently accepted replacement
 chat before retiring the dependent fork, then its ancestor chain.
@@ -81,8 +87,14 @@ evidence first; then delete the selected old leaf and its selected ancestors.
 If an unselected fork still depends on a parent, retain that parent and report
 the exact fork ID. Do not broaden authority to delete the unselected fork.
 
-Inspect `complete`, `database_residuals` and `file_residuals`, not just the RPC
-return. Actual paginated items, state rows, goals/queue/memory rows where present,
+Inspect `complete`, `database_residuals`, `file_residuals`,
+`unchecked_residuals`, `residual_scan_error`, and `post_delete_errors`, not just
+the RPC return. Once the first irreversible step begins (`thread/delete` sent for
+Codex, or the first index/file mutation for Claude), failures are recorded in
+`post_delete_errors` and the report is returned with `complete` false instead of
+aborting; if `application_delete_completed` is null (unknown outcome), re-plan
+to check whether the thread still exists and never repeat the deletion blindly.
+Actual paginated items, state rows, goals/queue/memory rows where present,
 and every known rollout segment count separately. Unsupported residuals remain
 explicitly incomplete. Thread deletion may free SQLite pages for reuse without
 shrinking the file. Do not claim physical reclamation or run live compaction.
