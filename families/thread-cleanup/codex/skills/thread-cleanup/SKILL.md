@@ -87,10 +87,14 @@ evidence first; then delete the selected old leaf and its selected ancestors.
 If an unselected fork still depends on a parent, retain that parent and report
 the exact fork ID. Do not broaden authority to delete the unselected fork.
 
-Inspect `complete`, `database_residuals`, `file_residuals`, and
-`residual_scan_error`, not just the RPC return. A non-null `residual_scan_error`
-or unreadable post-delete registration keeps the report intact while marking
-`complete` false. Actual paginated items, state rows, goals/queue/memory rows where present,
+Inspect `complete`, `database_residuals`, `file_residuals`,
+`unchecked_residuals`, `residual_scan_error`, and `post_delete_errors`, not just
+the RPC return. Once the first irreversible step begins (`thread/delete` sent for
+Codex, or the first index/file mutation for Claude), failures are recorded in
+`post_delete_errors` and the report is returned with `complete` false instead of
+aborting; if `application_delete_completed` is null (unknown outcome), re-plan
+to check whether the thread still exists and never repeat the deletion blindly.
+Actual paginated items, state rows, goals/queue/memory rows where present,
 and every known rollout segment count separately. Unsupported residuals remain
 explicitly incomplete. Thread deletion may free SQLite pages for reuse without
 shrinking the file. Do not claim physical reclamation or run live compaction.

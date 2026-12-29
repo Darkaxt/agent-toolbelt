@@ -24,6 +24,18 @@ class ActiveClaudeError(CleanupError):
     pass
 
 
+class CodexRPCRejectedError(CleanupError):
+    pass
+
+
+def _record_step(errors, step, fn):
+    try:
+        return True, fn()
+    except Exception as exc:
+        errors.append({"step": step, "error": str(exc)})
+        return False, None
+
+
 def digest(path):
     result = hashlib.sha256()
     with Path(path).open("rb") as stream:
@@ -508,7 +520,7 @@ class CodexRPC:
             packet = json.loads(line)
             if packet.get("id") == self.counter and ("result" in packet or "error" in packet):
                 if "error" in packet:
-                    raise CleanupError(f"Codex {method} rejected: {packet['error'].get('message', 'RPC error')}")
+                    raise CodexRPCRejectedError(f"Codex {method} rejected: {packet['error'].get('message', 'RPC error')}")
                 return packet["result"]
             if "id" in packet and "method" in packet:
                 raise CleanupError("Unexpected app-server approval/request; no implicit approval is permitted")
@@ -528,6 +540,90 @@ def plan(system, home, thread_id, protected=()):
     return {"schema": "thread_cleanup.plan.v1", "system": system, "home": str(Path(home).resolve()),
             "protected_ids": sorted(protected), "snapshot": snapshot,
             "permanent_deletion": True, "authority_required": "explicit exact conversation retirement"}
+
+
+def _codex_post_delete(home, tid, packet, post_delete_errors):
+    ok_queue, orphan_revisions = _record_step(
+        post_delete_errors, "prune_orphan_queue_revision", lambda: prune_orphan_queue_revision(home, tid)
+    )
+    orphan_revisions = orphan_revisions if ok_queue else 0
+    ok_recall, recall_cache = _record_step(
+        post_delete_errors, "purge_recall_cache", lambda: purge_recall_cache(home, tid)
+    )
+    recall_cache = recall_cache if ok_recall else {"ok": False, "failure_kind": "recall_purge_exception"}
+    ok_rows, all_rows = _record_step(post_delete_errors, "table_rows", lambda: table_rows(home, tid))
+    rows = [r for r in all_rows if r["rows"]] if ok_rows else []
+    rollout_cleanup = []
+    if ok_rows and not rows:
+        ok_fs, fs = _record_step(post_delete_errors, "filesystem", filesystem)
+        if ok_fs:
+            for member in packet["snapshot"]["files"]:
+                ok_exists, exists = _record_step(
+                    post_delete_errors,
+                    f"residual_exists:{member['path']}",
+                    lambda m=member: _path_exists(Path(m["path"])),
+                )
+                if not ok_exists:
+                    rollout_cleanup.append({"path": member["path"], "outcome": "metadata_unreadable", "deleted_bytes": 0})
+                    continue
+                if not exists:
+                    continue
+                ok_claims, claims_pair = _record_step(
+                    post_delete_errors,
+                    f"residual_claims:{member['path']}",
+                    lambda: _codex_registered_claims(home),
+                )
+                if not ok_claims:
+                    rollout_cleanup.append({"path": member["path"], "outcome": "registration_unreadable", "deleted_bytes": 0})
+                    continue
+                claims, _ = claims_pair
+                key = os.path.normcase(os.path.abspath(_normalize_win_path(member["path"])))
+                if claims.get(key):
+                    rollout_cleanup.append({"path": member["path"], "outcome": "claimed_by_another_thread", "deleted_bytes": 0})
+                    continue
+
+                def _delete_member(m=member):
+                    target = Path(m["path"]).absolute()
+                    if not any(target.is_relative_to(home / root) for root in ("sessions", "archived_sessions")):
+                        raise CleanupError("Reviewed residual is outside exact rollout roots")
+                    return fs.delete_exact(m | {"content_sha256": m["sha256"]})
+
+                ok_del, del_res = _record_step(post_delete_errors, f"delete_exact:{member['path']}", _delete_member)
+                if not ok_del:
+                    rollout_cleanup.append({"path": member["path"], "outcome": "delete_failed", "deleted_bytes": 0})
+                    continue
+                outcome, reclaimed = del_res
+                rollout_cleanup.append({"path": member["path"], "outcome": outcome, "deleted_bytes": reclaimed})
+    residual_set = set()
+    for f in packet["snapshot"]["files"]:
+        ok_f, f_exists = _record_step(
+            post_delete_errors, f"final_exists:{f['path']}", lambda p=f["path"]: _path_exists(Path(p))
+        )
+        if not ok_f or f_exists:
+            residual_set.add(f["path"])
+    unchecked_residuals = set()
+    tid_cf = tid.casefold()
+    residual_scan_error = None
+    try:
+        for entry in _codex_history_inventory(home):
+            if entry["outcome"] == "unchecked":
+                unchecked_residuals.add(str(entry["path"]))
+            elif entry["outcome"] == "header" and entry["meta"]["id"] == tid_cf:
+                residual_set.add(str(entry["path"]))
+    except Exception as exc:
+        residual_scan_error = str(exc)
+        post_delete_errors.append({"step": "final_scan", "error": str(exc)})
+    residual_files = sorted(residual_set)
+    unchecked_list = sorted(unchecked_residuals)
+    return {"thread_id": tid, "application_delete_completed": True, "database_residuals": rows,
+            "file_residuals": residual_files, "unchecked_residuals": unchecked_list,
+            "residual_scan_error": residual_scan_error, "post_delete_errors": post_delete_errors,
+            "complete": not post_delete_errors and residual_scan_error is None and not rows and not residual_files and not unchecked_list and recall_cache.get("ok", False),
+            "recall_cache": recall_cache,
+            "earlier_rollout_cleanup": rollout_cleanup,
+            "database_compacted": False, "application_history_sql_mutated": False,
+            "orphan_queue_revision_rows_deleted": orphan_revisions,
+            "direct_sql_mutation": bool(orphan_revisions)}
 
 
 def delete_codex(packet, executable, activity):
@@ -554,52 +650,30 @@ def delete_codex(packet, executable, activity):
             + ", ".join(packet["snapshot"]["unresolved_histories"])
         )
     rpc = CodexRPC(executable, home)
+    delete_sent = False
+    post_delete_errors = []
     try:
         if packet["snapshot"] != codex_snapshot(home, tid):
             raise CleanupError("Selected history changed after review; inspect a new plan")
+        delete_sent = True
         rpc.request("thread/delete", {"threadId": tid})
-    finally:
+    except CodexRPCRejectedError:
         rpc.close()
-    orphan_revisions = prune_orphan_queue_revision(home, tid)
-    recall_cache = purge_recall_cache(home, tid)
-    rows = [r for r in table_rows(home, tid) if r["rows"]]
-    rollout_cleanup = []
-    if not rows:
-        fs = filesystem()
-        for member in packet["snapshot"]["files"]:
-            if _path_exists(Path(member["path"])):
-                try:
-                    claims, _ = _codex_registered_claims(home)
-                except (CleanupError, sqlite3.Error, OSError):
-                    rollout_cleanup.append({"path": member["path"], "outcome": "registration_unreadable", "deleted_bytes": 0})
-                    continue
-                key = os.path.normcase(os.path.abspath(_normalize_win_path(member["path"])))
-                if claims.get(key):
-                    rollout_cleanup.append({"path": member["path"], "outcome": "claimed_by_another_thread", "deleted_bytes": 0})
-                    continue
-                target = Path(member["path"]).absolute()
-                if not any(target.is_relative_to(home / root) for root in ("sessions", "archived_sessions")):
-                    raise CleanupError("Reviewed residual is outside exact rollout roots")
-                outcome, reclaimed = fs.delete_exact(member | {"content_sha256": member["sha256"]})
-                rollout_cleanup.append({"path": member["path"], "outcome": outcome, "deleted_bytes": reclaimed})
-    residual_set = {f["path"] for f in packet["snapshot"]["files"] if _path_exists(Path(f["path"]))}
-    tid_cf = tid.casefold()
-    residual_scan_error = None
-    try:
-        for entry in _codex_history_inventory(home):
-            if entry["outcome"] == "header" and entry["meta"]["id"] == tid_cf:
-                residual_set.add(str(entry["path"]))
-    except (CleanupError, sqlite3.Error, OSError) as exc:
-        residual_scan_error = str(exc)
-    residual_files = sorted(residual_set)
-    return {"thread_id": tid, "application_delete_completed": True, "database_residuals": rows,
-            "file_residuals": residual_files, "residual_scan_error": residual_scan_error,
-            "complete": not rows and not residual_files and residual_scan_error is None and recall_cache.get("ok", False),
-            "recall_cache": recall_cache,
-            "earlier_rollout_cleanup": rollout_cleanup,
-            "database_compacted": False, "application_history_sql_mutated": False,
-            "orphan_queue_revision_rows_deleted": orphan_revisions,
-            "direct_sql_mutation": bool(orphan_revisions)}
+        raise
+    except Exception as exc:
+        if not delete_sent:
+            rpc.close()
+            raise
+        post_delete_errors.append({"step": "thread_delete", "error": str(exc)})
+        _record_step(post_delete_errors, "rpc_close", rpc.close)
+        return {"thread_id": tid, "application_delete_completed": None, "database_residuals": [],
+                "file_residuals": [], "unchecked_residuals": [], "residual_scan_error": None,
+                "post_delete_errors": post_delete_errors, "complete": False, "recall_cache": None,
+                "earlier_rollout_cleanup": [], "database_compacted": False,
+                "application_history_sql_mutated": False, "orphan_queue_revision_rows_deleted": 0,
+                "direct_sql_mutation": False}
+    _record_step(post_delete_errors, "rpc_close", rpc.close)
+    return _codex_post_delete(home, tid, packet, post_delete_errors)
 
 
 def purge_recall_cache(home, tid):
@@ -709,19 +783,55 @@ def delete_claude(packet, resume=False):
     fs = filesystem()
     if tid in live_claude_ids(home):
         raise ActiveClaudeError("Claude session has a live registration or command reference")
+    post_delete_errors = []
+    indexes = []
+    any_index_changed = False
+    index_failed = False
+    # Prune indexes first: a sharing violation before any index change raises with histories intact.
+    for path in packet["snapshot"]["shared_indexes"]:
+        try:
+            removed = prune_index(Path(path), tid)
+        except Exception as exc:
+            if not any_index_changed:
+                raise
+            post_delete_errors.append({"step": f"prune_index:{path}", "error": str(exc)})
+            index_failed = True
+            break
+        indexes.append({"path": path, "removed_entries": removed})
+        if removed:
+            any_index_changed = True
     results = []
-    # Prune indexes first: a sharing violation leaves histories intact.
-    indexes = [{"path": path, "removed_entries": prune_index(Path(path), tid)}
-               for path in packet["snapshot"]["shared_indexes"]]
-    for member in packet["snapshot"]["files"]:
-        outcome, reclaimed = fs.delete_exact(member | {"content_sha256": member["sha256"],
-                                                     "allow_hardlinks": member.get("links", 1) > 1})
-        results.append({"path": member["path"], "outcome": outcome, "deleted_bytes": reclaimed})
-    for member in sorted(packet["snapshot"]["directories"], key=lambda r: len(r["path"]), reverse=True):
-        outcome, reclaimed = fs.delete_exact(member)
-        results.append({"path": member["path"], "outcome": outcome, "deleted_bytes": reclaimed})
-    return {"thread_id": tid, "complete": all(r["outcome"] in ("deleted", "already_missing") for r in results),
-            "members": results, "indexes": indexes, "direct_sql_mutation": False}
+    if not index_failed:
+        for member in packet["snapshot"]["files"]:
+            ok, res = _record_step(
+                post_delete_errors,
+                f"delete_file:{member['path']}",
+                lambda m=member: fs.delete_exact(m | {"content_sha256": m["sha256"],
+                                                      "allow_hardlinks": m.get("links", 1) > 1}),
+            )
+            if ok:
+                outcome, reclaimed = res
+                results.append({"path": member["path"], "outcome": outcome, "deleted_bytes": reclaimed})
+            else:
+                results.append({"path": member["path"], "outcome": "error", "deleted_bytes": 0})
+        for member in sorted(packet["snapshot"]["directories"], key=lambda r: len(r["path"]), reverse=True):
+            ok, res = _record_step(
+                post_delete_errors,
+                f"delete_dir:{member['path']}",
+                lambda m=member: fs.delete_exact(m),
+            )
+            if ok:
+                outcome, reclaimed = res
+                results.append({"path": member["path"], "outcome": outcome, "deleted_bytes": reclaimed})
+            else:
+                results.append({"path": member["path"], "outcome": "error", "deleted_bytes": 0})
+    complete = (
+        not index_failed
+        and not post_delete_errors
+        and all(r["outcome"] in ("deleted", "already_missing") for r in results)
+    )
+    return {"thread_id": tid, "complete": complete, "members": results, "indexes": indexes,
+            "post_delete_errors": post_delete_errors, "direct_sql_mutation": False}
 
 
 def main():

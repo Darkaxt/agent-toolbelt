@@ -433,9 +433,200 @@ class CodexRolloutTests(unittest.TestCase):
                 result = cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
             self.assertTrue(result["complete"], result)
             self.assertEqual(result["file_residuals"], [])
+            self.assertEqual(result["unchecked_residuals"], [])
+            self.assertEqual(result["post_delete_errors"], [])
             self.assertIsNone(result["residual_scan_error"])
             self.assertFalse(main.exists())
             self.assertFalse(earlier.exists())
+
+    def test_newly_compressed_segment_during_thread_delete_reports_unchecked_or_file_residual(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            fx = CodexRolloutFixture(value)
+            main = fx.write_meta(fx.sessions / f"rollout-main-{ID}.jsonl", ID)
+            earlier = fx.write_meta(fx.archived / f"rollout-earlier-{ID}.jsonl", ID)
+            earlier_zst = earlier.with_name(earlier.name + ".zst")
+            fx.add_thread(ID, main, name="selected")
+
+            with patch.dict(sys.modules, {"compression": None, "compression.zstd": None}):
+                packet = cleanup.plan("codex", fx.home, ID)
+                rpc_instance = Mock()
+
+                def fake_request_no_zstd(method, params):
+                    if method == "thread/delete":
+                        fx.delete_thread_row(ID)
+                        main.unlink()
+                        earlier.unlink()
+                        earlier_zst.write_bytes(b"compressed-bytes")
+                    return {}
+
+                rpc_instance.request.side_effect = fake_request_no_zstd
+                with patch.object(cleanup, "CodexRPC", return_value=rpc_instance):
+                    result = cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+                self.assertTrue(result["application_delete_completed"])
+                self.assertFalse(result["complete"])
+                self.assertEqual(result["unchecked_residuals"], [str(earlier_zst)])
+                self.assertTrue(earlier_zst.exists())
+
+        try:
+            from compression import zstd  # noqa: F401
+        except ImportError:
+            return
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            fx = CodexRolloutFixture(value)
+            main = fx.write_meta(fx.sessions / f"rollout-main-{ID}.jsonl", ID)
+            earlier = fx.write_meta(fx.archived / f"rollout-earlier-{ID}.jsonl", ID)
+            earlier_zst = earlier.with_name(earlier.name + ".zst")
+            fx.add_thread(ID, main, name="selected")
+            packet = cleanup.plan("codex", fx.home, ID)
+            rpc_instance = Mock()
+
+            def fake_request_with_zstd(method, params):
+                if method == "thread/delete":
+                    fx.delete_thread_row(ID)
+                    main.unlink()
+                    earlier.unlink()
+                    fx.write_meta(earlier_zst, ID, compress=True)
+                return {}
+
+            rpc_instance.request.side_effect = fake_request_with_zstd
+            with patch.object(cleanup, "CodexRPC", return_value=rpc_instance):
+                result = cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+            self.assertTrue(result["application_delete_completed"])
+            self.assertFalse(result["complete"])
+            self.assertIn(str(earlier_zst), result["file_residuals"])
+            self.assertTrue(earlier_zst.exists())
+
+    def test_post_delete_step_failures_preserve_codex_report(self):
+        steps = [
+            "rpc_close",
+            "prune_orphan_queue_revision",
+            "purge_recall_cache",
+            "table_rows",
+            "residual_exists",
+            "residual_claims",
+            "delete_exact",
+            "final_scan",
+        ]
+        for step in steps:
+            with self.subTest(step=step):
+                with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+                    fx = CodexRolloutFixture(value)
+                    main = fx.write_meta(fx.sessions / f"rollout-main-{ID}.jsonl", ID)
+                    earlier = fx.write_meta(fx.archived / f"rollout-earlier-{ID}.jsonl", ID)
+                    fx.add_thread(ID, main, name="selected")
+                    packet = cleanup.plan("codex", fx.home, ID)
+                    after_delete = {"active": False}
+
+                    rpc_instance = Mock()
+
+                    def fake_request(method, params):
+                        if method == "thread/delete":
+                            fx.delete_thread_row(ID)
+                            main.unlink()
+                            after_delete["active"] = True
+                        return {}
+
+                    rpc_instance.request.side_effect = fake_request
+                    if step == "rpc_close":
+                        rpc_instance.close.side_effect = PermissionError("close failed")
+
+                    real_path_exists = cleanup._path_exists
+                    real_claims = cleanup._codex_registered_claims
+                    real_inv = cleanup._codex_history_inventory
+                    real_table_rows = cleanup.table_rows
+                    real_fs = cleanup.filesystem
+
+                    patches = [patch.object(cleanup, "CodexRPC", return_value=rpc_instance)]
+                    if step == "prune_orphan_queue_revision":
+                        patches.append(patch.object(cleanup, "prune_orphan_queue_revision", side_effect=sqlite3.OperationalError("queue locked")))
+                    elif step == "purge_recall_cache":
+                        patches.append(patch.object(cleanup, "purge_recall_cache", side_effect=PermissionError("recall denied")))
+                    elif step == "table_rows":
+                        patches.append(patch.object(cleanup, "table_rows", side_effect=lambda h, t: (_ for _ in ()).throw(sqlite3.OperationalError("db locked")) if after_delete["active"] else real_table_rows(h, t)))
+                    elif step == "residual_exists":
+                        patches.append(patch.object(cleanup, "_path_exists", side_effect=lambda p: (_ for _ in ()).throw(PermissionError("lstat denied")) if after_delete["active"] and Path(p) == earlier else real_path_exists(p)))
+                    elif step == "residual_claims":
+                        patches.append(patch.object(cleanup, "_codex_registered_claims", side_effect=lambda h: (_ for _ in ()).throw(sqlite3.OperationalError("claims locked")) if after_delete["active"] else real_claims(h)))
+                    elif step == "delete_exact":
+                        fake_fs_obj = Mock()
+                        fake_fs_obj.delete_exact.side_effect = PermissionError("delete denied")
+                        patches.append(patch.object(cleanup, "filesystem", side_effect=lambda: fake_fs_obj if after_delete["active"] else real_fs()))
+                    elif step == "final_scan":
+                        patches.append(patch.object(cleanup, "_codex_history_inventory", side_effect=lambda h: (_ for _ in ()).throw(PermissionError("scan denied")) if after_delete["active"] else real_inv(h)))
+
+                    from contextlib import ExitStack
+                    with ExitStack() as stack:
+                        for p in patches:
+                            stack.enter_context(p)
+                        result = cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+
+                    self.assertTrue(result["application_delete_completed"])
+                    self.assertFalse(result["complete"])
+                    self.assertTrue(any(step in e["step"] for e in result["post_delete_errors"]), result["post_delete_errors"])
+                    if step == "table_rows":
+                        self.assertTrue(earlier.exists())
+
+    def test_thread_delete_connection_closed_returns_unknown_outcome_without_cleanup(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            fx = CodexRolloutFixture(value)
+            main = fx.write_meta(fx.sessions / f"rollout-main-{ID}.jsonl", ID)
+            fx.add_thread(ID, main, name="selected")
+            packet = cleanup.plan("codex", fx.home, ID)
+            rpc_instance = Mock()
+            rpc_instance.request.side_effect = cleanup.CleanupError("Codex app-server closed before returning a result")
+            with patch.object(cleanup, "CodexRPC", return_value=rpc_instance), \
+                 patch.object(cleanup, "prune_orphan_queue_revision") as q_mock, \
+                 patch.object(cleanup, "purge_recall_cache") as r_mock:
+                result = cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+            self.assertIsNone(result["application_delete_completed"])
+            self.assertFalse(result["complete"])
+            self.assertTrue(any(e["step"] == "thread_delete" for e in result["post_delete_errors"]))
+            q_mock.assert_not_called()
+            r_mock.assert_not_called()
+
+    def test_thread_delete_explicit_rejection_still_raises(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            fx = CodexRolloutFixture(value)
+            main = fx.write_meta(fx.sessions / f"rollout-main-{ID}.jsonl", ID)
+            fx.add_thread(ID, main, name="selected")
+            packet = cleanup.plan("codex", fx.home, ID)
+            rpc_instance = Mock()
+            rpc_instance.request.side_effect = cleanup.CodexRPCRejectedError("Codex thread/delete rejected: active")
+            with patch.object(cleanup, "CodexRPC", return_value=rpc_instance):
+                with self.assertRaises(cleanup.CodexRPCRejectedError):
+                    cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+            rpc_instance.close.assert_called_once()
+
+    def test_main_prints_post_delete_report_and_exits_one(self):
+        import io
+        from contextlib import redirect_stdout
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            fx = CodexRolloutFixture(value)
+            main = fx.write_meta(fx.sessions / f"rollout-main-{ID}.jsonl", ID)
+            fx.add_thread(ID, main, name="selected")
+            plan_path = fx.root / "plan.json"
+            plan_path.write_text(json.dumps(cleanup.plan("codex", fx.home, ID)), encoding="utf-8")
+            plan_sha = cleanup.digest(plan_path)
+            ev_path = fx.root / "activity.json"
+            ev_path.write_text(json.dumps({"source": "codex_task_api", "thread_id": ID, "status": "idle", "plan_sha256": plan_sha}), encoding="utf-8")
+            rpc_instance = Mock()
+            rpc_instance.request.side_effect = cleanup.CleanupError("Codex app-server closed before returning a result")
+            buf = io.StringIO()
+            argv = [
+                "invoke_thread_cleanup.py", "delete-codex",
+                "--plan", str(plan_path), "--plan-sha256", plan_sha,
+                "--activity-evidence", str(ev_path), "--codex-executable", "unused",
+                "--confirm-thread-id", ID,
+            ]
+            with patch.object(sys, "argv", argv), \
+                 patch.object(cleanup, "CodexRPC", return_value=rpc_instance), \
+                 redirect_stdout(buf):
+                code = cleanup.main()
+            self.assertEqual(code, 1)
+            payload = json.loads(buf.getvalue())
+            self.assertFalse(payload["ok"])
+            self.assertNotIn("failure_kind", payload)
+            self.assertIsNone(payload["result"]["application_delete_completed"])
 
     def test_malformed_history_during_thread_delete_returns_incomplete_report_with_error(self):
         with tempfile.TemporaryDirectory(dir="D:/Temp") as value:

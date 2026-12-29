@@ -418,6 +418,64 @@ class CleanupTests(unittest.TestCase):
                     cleanup.delete_claude(packet)
             self.assertTrue(main.exists())
 
+    def test_delete_claude_second_index_and_member_failures_return_report_and_resume_completes(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            project = home / "projects/example"
+            project.mkdir(parents=True)
+            main = project / f"{ID}.jsonl"
+            main.write_text('{"sessionId":"' + ID + '"}\n', encoding="utf-8")
+            extra = home / "debug" / f"{ID}.txt"
+            extra.parent.mkdir(parents=True)
+            extra.write_text("debug log", encoding="utf-8")
+            history = home / "history.jsonl"
+            history.write_text(json.dumps({"sessionId": ID, "display": "remove"}) + "\n", encoding="utf-8")
+            sindex = project / "sessions-index.json"
+            sindex.write_text(json.dumps({"entries": [{"sessionId": ID}]}), encoding="utf-8")
+            packet = cleanup.plan("claude", home, ID)
+
+            real_prune = cleanup.prune_index
+
+            def fail_second_index(path, tid):
+                if Path(path) == sindex:
+                    raise PermissionError("index locked")
+                return real_prune(path, tid)
+
+            with patch.object(cleanup, "live_claude_ids", return_value=[]), \
+                 patch.object(cleanup, "prune_index", side_effect=fail_second_index):
+                result = cleanup.delete_claude(packet)
+            self.assertFalse(result["complete"])
+            self.assertEqual(len(result["indexes"]), 1)
+            self.assertTrue(any("sessions-index.json" in e["step"] for e in result["post_delete_errors"]))
+            self.assertTrue(main.exists())
+            self.assertTrue(extra.exists())
+
+            # Now let both indexes succeed, fail one member in the middle, verify other member deleted, then --resume completes.
+            real_fs = cleanup.filesystem()
+            real_delete_exact = real_fs.delete_exact
+            fail_once = {"done": False}
+
+            def fail_extra_once(member):
+                if Path(member["path"]) == extra and not fail_once["done"]:
+                    fail_once["done"] = True
+                    raise PermissionError("file locked")
+                return real_delete_exact(member)
+
+            with patch.object(cleanup, "live_claude_ids", return_value=[]), \
+                 patch.object(cleanup, "filesystem", return_value=real_fs), \
+                 patch.object(real_fs, "delete_exact", side_effect=fail_extra_once):
+                partial = cleanup.delete_claude(packet, resume=True)
+            self.assertFalse(partial["complete"])
+            self.assertFalse(main.exists())
+            self.assertTrue(extra.exists())
+            self.assertTrue(any("debug" in e["step"] for e in partial["post_delete_errors"]))
+
+            with patch.object(cleanup, "live_claude_ids", return_value=[]):
+                resumed = cleanup.delete_claude(packet, resume=True)
+            self.assertTrue(resumed["complete"], resumed)
+            self.assertEqual(resumed["post_delete_errors"], [])
+            self.assertFalse(extra.exists())
+
     def test_case_insensitive_registration_and_rollout_discovery(self):
         processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
         with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
