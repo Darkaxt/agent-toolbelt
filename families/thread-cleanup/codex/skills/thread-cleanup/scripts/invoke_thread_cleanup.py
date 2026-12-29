@@ -568,7 +568,11 @@ def delete_codex(packet, executable, activity):
         fs = filesystem()
         for member in packet["snapshot"]["files"]:
             if _path_exists(Path(member["path"])):
-                claims, _ = _codex_registered_claims(home)
+                try:
+                    claims, _ = _codex_registered_claims(home)
+                except (CleanupError, sqlite3.Error, OSError):
+                    rollout_cleanup.append({"path": member["path"], "outcome": "registration_unreadable", "deleted_bytes": 0})
+                    continue
                 key = os.path.normcase(os.path.abspath(_normalize_win_path(member["path"])))
                 if claims.get(key):
                     rollout_cleanup.append({"path": member["path"], "outcome": "claimed_by_another_thread", "deleted_bytes": 0})
@@ -580,12 +584,17 @@ def delete_codex(packet, executable, activity):
                 rollout_cleanup.append({"path": member["path"], "outcome": outcome, "deleted_bytes": reclaimed})
     residual_set = {f["path"] for f in packet["snapshot"]["files"] if _path_exists(Path(f["path"]))}
     tid_cf = tid.casefold()
-    for entry in _codex_history_inventory(home):
-        if entry["outcome"] == "header" and entry["meta"]["id"] == tid_cf:
-            residual_set.add(str(entry["path"]))
+    residual_scan_error = None
+    try:
+        for entry in _codex_history_inventory(home):
+            if entry["outcome"] == "header" and entry["meta"]["id"] == tid_cf:
+                residual_set.add(str(entry["path"]))
+    except (CleanupError, sqlite3.Error, OSError) as exc:
+        residual_scan_error = str(exc)
     residual_files = sorted(residual_set)
     return {"thread_id": tid, "application_delete_completed": True, "database_residuals": rows,
-            "file_residuals": residual_files, "complete": not rows and not residual_files and recall_cache.get("ok", False),
+            "file_residuals": residual_files, "residual_scan_error": residual_scan_error,
+            "complete": not rows and not residual_files and residual_scan_error is None and recall_cache.get("ok", False),
             "recall_cache": recall_cache,
             "earlier_rollout_cleanup": rollout_cleanup,
             "database_compacted": False, "application_history_sql_mutated": False,
