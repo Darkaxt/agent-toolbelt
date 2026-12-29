@@ -337,6 +337,223 @@ class CleanupTests(unittest.TestCase):
                         cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
                     rpc.assert_not_called()
 
+    def test_fork_dependents_refuses_header_beyond_lowered_limit(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            rollout = home / "beyond-limit.jsonl"
+            record = {"type": "session_meta", "padding": "x" * 200,
+                      "payload": {"id": OTHER, "forked_from_id": ID}}
+            rollout.write_text(json.dumps(record) + "\n", encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(rollout)))
+                c.commit()
+            with patch.object(cleanup, "MAX_FORK_HEADER_BYTES", 64):
+                with self.assertRaisesRegex(cleanup.CleanupError, "beyond-limit\\.jsonl"):
+                    cleanup.fork_dependents(home, ID)
+
+    def test_fork_dependents_refuses_cut_id_in_middle_and_passes_complete_other_or_empty(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            cut_mid = home / "cut-mid.jsonl"
+            cut_mid.write_text('{"payload":{"forked_from_id":"' + ID[:13], encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(cut_mid)))
+                c.commit()
+            with self.assertRaisesRegex(cleanup.CleanupError, "cut-mid\\.jsonl"):
+                cleanup.fork_dependents(home, ID)
+
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            cut_null = home / "cut-null.jsonl"
+            cut_null.write_text('{"payload":{"forked_from_id": null, "extra":', encoding="utf-8")
+            empty = home / "empty.jsonl"
+            empty.write_text("", encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(cut_null)))
+                c.execute("INSERT INTO threads VALUES (?,?)", ("cccccccc-cccc-4ccc-8ccc-cccccccccccc", str(empty)))
+                c.commit()
+            self.assertEqual(cleanup.fork_dependents(home, ID), [])
+
+    def test_access_errors_on_lstat_scandir_and_open_refuse_naming_path(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            rollout = home / "denied.jsonl"
+            rollout.write_text(json.dumps({"type": "session_meta", "payload": {"id": OTHER}}) + "\n", encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,name TEXT,archived INTEGER,rollout_path TEXT)")
+                c.execute("CREATE TABLE thread_spawn_edges(parent_thread_id TEXT,child_thread_id TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (ID, "main", 0, str(rollout)))
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (OTHER, "other", 0, str(rollout)))
+                c.commit()
+
+            real_lstat = os.lstat
+
+            def deny_lstat(path, *args, **kwargs):
+                if Path(path) == rollout:
+                    raise PermissionError(13, "Access denied", str(path))
+                return real_lstat(path, *args, **kwargs)
+
+            with patch.object(os, "lstat", deny_lstat):
+                with self.assertRaisesRegex(cleanup.CleanupError, "denied\\.jsonl"):
+                    cleanup.fork_dependents(home, ID)
+
+            real_open = Path.open
+
+            def deny_open(self, *args, **kwargs):
+                if self == rollout:
+                    raise PermissionError(13, "Access denied", str(self))
+                return real_open(self, *args, **kwargs)
+
+            with patch.object(Path, "open", deny_open):
+                with self.assertRaisesRegex(cleanup.CleanupError, "denied\\.jsonl"):
+                    cleanup.fork_dependents(home, ID)
+
+            archived = home / "archived_sessions"
+            archived.mkdir()
+            real_scandir = os.scandir
+
+            def deny_scandir(path, *args, **kwargs):
+                if Path(path) == archived:
+                    raise PermissionError(13, "Access denied", str(path))
+                return real_scandir(path, *args, **kwargs)
+
+            with patch.object(os, "scandir", deny_scandir):
+                with self.assertRaisesRegex(cleanup.CleanupError, "archived_sessions"):
+                    cleanup.codex_snapshot(home, ID)
+
+            sessions = home / "sessions"
+            sessions.mkdir()
+            sess_file = sessions / "99999.json"
+            sess_file.write_text("{}", encoding="utf-8")
+
+            def deny_sessions_scandir(path, *args, **kwargs):
+                if Path(path) == sessions:
+                    raise PermissionError(13, "Access denied", str(path))
+                return real_scandir(path, *args, **kwargs)
+
+            with patch.object(cleanup, "windows_processes", return_value=[]), \
+                 patch.object(os, "scandir", deny_sessions_scandir):
+                with self.assertRaisesRegex(cleanup.CleanupError, "sessions"):
+                    cleanup.live_claude_ids(home)
+
+            real_read_text = Path.read_text
+
+            def deny_read_text(self, *args, **kwargs):
+                if self == sess_file:
+                    raise PermissionError(13, "Access denied", str(self))
+                return real_read_text(self, *args, **kwargs)
+
+            with patch.object(cleanup, "windows_processes", return_value=[]), \
+                 patch.object(Path, "read_text", deny_read_text):
+                with self.assertRaisesRegex(cleanup.CleanupError, "99999\\.json"):
+                    cleanup.live_claude_ids(home)
+
+    def test_live_detection_catches_process_started_between_census_and_listing(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            (sessions / "2.json").write_text("", encoding="utf-8")
+            with patch.object(
+                cleanup,
+                "windows_processes",
+                side_effect=[[], [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]],
+            ):
+                with self.assertRaisesRegex(cleanup.CleanupError, "2\\.json"):
+                    cleanup.live_claude_ids(home)
+
+    def test_delete_claude_blocks_when_registration_appears_just_before_mutation(self):
+        for resume in (False, True):
+            with self.subTest(resume=resume):
+                with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+                    home = Path(value)
+                    project = home / "projects/example"
+                    project.mkdir(parents=True)
+                    main = project / f"{ID}.jsonl"
+                    main.write_text('{"sessionId":"' + ID + '"}\n', encoding="utf-8")
+                    history = home / "history.jsonl"
+                    original_history = json.dumps({"sessionId": ID, "display": "keep"}) + "\n"
+                    history.write_text(original_history, encoding="utf-8")
+                    packet = cleanup.plan("claude", home, ID)
+                    with patch.object(cleanup, "live_claude_ids", side_effect=[[], [ID]]):
+                        with self.assertRaises(cleanup.ActiveClaudeError):
+                            cleanup.delete_claude(packet, resume=resume)
+                    self.assertTrue(main.exists())
+                    self.assertEqual(history.read_text(encoding="utf-8"), original_history)
+
+    def test_live_detection_accepts_integer_float_pid_and_refuses_malformed_live_records(self):
+        processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            (sessions / "999.json").write_text(json.dumps({"pid": 2.0, "sessionId": OTHER}), encoding="utf-8")
+            with patch.object(cleanup, "windows_processes", return_value=processes):
+                self.assertEqual(cleanup.live_claude_ids(home), [OTHER])
+
+        bad_cases = [
+            ("999.json", {"pid": 2.0, "sessionId": "not-a-uuid"}),
+            ("2.json", {"pid": 2, "sessionId": "not-a-uuid"}),
+            ("2.json", {"pid": 2, "sessionId": f" {ID} "}),
+            ("2.json", {"pid": 999, "sessionId": "not-a-uuid"}),
+            ("2.json", {"pid": 999, "sessionId": OTHER}),
+        ]
+        for filename, payload in bad_cases:
+            with self.subTest(filename=filename, payload=payload):
+                with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+                    home = Path(value)
+                    sessions = home / "sessions"
+                    sessions.mkdir()
+                    (sessions / filename).write_text(json.dumps(payload), encoding="utf-8")
+                    with patch.object(cleanup, "windows_processes", return_value=processes):
+                        with self.assertRaisesRegex(cleanup.CleanupError, filename.replace(".", "\\.")):
+                            cleanup.live_claude_ids(home)
+
+    def test_codex_snapshot_lists_earlier_zst_segment_and_blocks_when_unreadable(self):
+        import sys
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            main_rollout = home / "sessions" / f"rollout-main-{ID}.jsonl"
+            main_rollout.parent.mkdir(parents=True)
+            main_rollout.write_text(json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n", encoding="utf-8")
+            earlier_zst = home / "archived_sessions" / f"rollout-earlier-{ID}.jsonl.zst"
+            earlier_zst.parent.mkdir(parents=True)
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,name TEXT,archived INTEGER,rollout_path TEXT)")
+                c.execute("CREATE TABLE thread_spawn_edges(parent_thread_id TEXT,child_thread_id TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?,?,?)", (ID, "main", 0, str(main_rollout)))
+                c.commit()
+
+            try:
+                from compression import zstd
+            except ImportError:
+                zstd = None
+
+            if zstd is not None:
+                earlier_zst.write_bytes(zstd.compress((json.dumps({"type": "session_meta", "payload": {"id": ID}}) + "\n").encode("utf-8")))
+                packet = cleanup.plan("codex", home, ID)
+                self.assertIn(str(earlier_zst), [f["path"] for f in packet["snapshot"]["files"]])
+                self.assertEqual(packet["snapshot"]["unchecked_histories"], [])
+            else:
+                earlier_zst.write_bytes(b"zst-bytes")
+
+            with patch.dict(sys.modules, {"compression": None, "compression.zstd": None}):
+                packet = cleanup.plan("codex", home, ID)
+                self.assertIn(str(earlier_zst), packet["snapshot"]["unchecked_histories"])
+                self.assertNotIn(str(earlier_zst), [f["path"] for f in packet["snapshot"]["files"]])
+                with patch.object(cleanup, "CodexRPC") as rpc:
+                    with self.assertRaisesRegex(cleanup.CleanupError, "Python 3\\.14"):
+                        cleanup.delete_codex(packet, "unused", {"source": "codex_task_api", "thread_id": ID, "status": "idle"})
+                    rpc.assert_not_called()
+
+            if zstd is not None:
+                earlier_zst.write_bytes(b"not-valid-zstd")
+                with self.assertRaisesRegex(cleanup.CleanupError, "rollout-earlier-"):
+                    cleanup.plan("codex", home, ID)
+
 
 class NativeActivityTests(unittest.TestCase):
     def native(self, processes, pids=()):
