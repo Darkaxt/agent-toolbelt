@@ -174,6 +174,39 @@ def _canonical_uuid_ci(value):
     return parsed
 
 
+def _codex_registered_claims(home):
+    claims = {}
+    candidates = {}
+    with closing(readonly(Path(home) / "state_5.sqlite")) as conn:
+        for tid, path in conn.execute("SELECT id,rollout_path FROM threads"):
+            for variant in _history_variants(path):
+                key = os.path.normcase(os.path.abspath(variant))
+                claims.setdefault(key, set()).add(tid)
+                candidates.setdefault(key, variant)
+    return claims, candidates
+
+
+def _codex_history_inventory(home):
+    claims, candidates = _codex_registered_claims(home)
+    for name in ("sessions", "archived_sessions"):
+        for path in _walk_files_matching(Path(home) / name, _is_history_filename):
+            key = os.path.normcase(os.path.abspath(path))
+            candidates.setdefault(key, path)
+    entries = []
+    for key, path in candidates.items():
+        outcome, meta = _read_history_header(path)
+        if outcome == "missing":
+            continue
+        entries.append({
+            "key": key,
+            "path": path,
+            "claimed_by": claims.get(key, set()),
+            "outcome": outcome,
+            "meta": meta,
+        })
+    return entries
+
+
 def codex_snapshot(home, thread_id):
     tid_cf = thread_id.casefold()
     with closing(readonly(Path(home) / "state_5.sqlite")) as conn:
@@ -182,38 +215,46 @@ def codex_snapshot(home, thread_id):
         if row is None:
             raise CleanupError("Codex thread not found")
         children = [r[0] for r in conn.execute("SELECT child_thread_id FROM thread_spawn_edges WHERE parent_thread_id=? ORDER BY child_thread_id", (thread_id,))]
-        paths_by_key = {}
-        unchecked = []
-        candidates = list(_history_variants(row["rollout_path"]))
-        for name in ("sessions", "archived_sessions"):
-            root = Path(home) / name
-            candidates.extend(
-                _walk_files_matching(
-                    root,
-                    lambda fname: tid_cf in fname.casefold() and _is_history_filename(fname),
-                )
-            )
-        seen = set()
-        for path in candidates:
-            key = os.path.normcase(os.path.abspath(path))
-            if key in seen:
-                continue
-            seen.add(key)
-            outcome, meta = _read_history_header(path)
-            if outcome == "missing":
-                continue
-            if outcome == "unchecked":
-                unchecked.append(str(path))
-                continue
-            if meta["id"] == tid_cf:
-                paths_by_key[key] = path
-        dependents = fork_dependents(home, thread_id, unchecked=unchecked)
-        return {"id": thread_id, "name": row["name"] if "name" in row.keys() else row["title"],
-                "archived": bool(row["archived"]), "children": children,
-                "fork_dependents": dependents,
-                "unchecked_histories": sorted(set(unchecked)),
-                "files": [safe_file(p, home) for p in sorted(paths_by_key.values()) if _path_exists(p)],
-                "database_rows": table_rows(home, thread_id)}
+    selected_files = []
+    unchecked = []
+    unresolved = []
+    dependents = {}
+    for entry in _codex_history_inventory(home):
+        path = entry["path"]
+        claimed_cf = {c.casefold(): c for c in entry["claimed_by"]}
+        claimed_by_t = tid_cf in claimed_cf
+        other_claims = sorted(c for cf, c in claimed_cf.items() if cf != tid_cf)
+        if entry["outcome"] == "unchecked":
+            if claimed_by_t and other_claims:
+                raise CleanupError(f"Rollout {path} is also claimed by thread(s): {', '.join(other_claims)}")
+            unchecked.append(str(path))
+            continue
+        meta = entry["meta"]
+        header_id = meta["id"]
+        header_is_t = header_id == tid_cf
+        if claimed_by_t and not header_is_t:
+            raise CleanupError(f"Rollout {path} claimed by {thread_id} has conflicting header id {header_id}")
+        if (header_is_t or claimed_by_t) and other_claims:
+            raise CleanupError(f"Rollout {path} is also claimed by thread(s): {', '.join(other_claims)}")
+        if header_is_t:
+            if claimed_by_t or tid_cf in path.name.casefold():
+                selected_files.append(path)
+            else:
+                unresolved.append(str(path))
+            continue
+        if meta["forked_from_id"] == tid_cf and header_id not in dependents:
+            dependents[header_id] = {
+                "thread_id": header_id,
+                "source_thread_id": thread_id,
+                "fork_boundary": meta["fork_boundary"],
+            }
+    return {"id": thread_id, "name": row["name"] if "name" in row.keys() else row["title"],
+            "archived": bool(row["archived"]), "children": children,
+            "fork_dependents": sorted(dependents.values(), key=lambda r: r["thread_id"]),
+            "unchecked_histories": sorted(set(unchecked)),
+            "unresolved_histories": sorted(set(unresolved)),
+            "files": [safe_file(p, home) for p in sorted(selected_files) if _path_exists(p)],
+            "database_rows": table_rows(home, thread_id)}
 
 
 MAX_FORK_HEADER_BYTES = 16 * 1024 * 1024
@@ -272,26 +313,13 @@ def _read_history_header(path):
 
 def fork_dependents(home, thread_id, unchecked=None):
     tid_cf = thread_id.casefold()
-    candidates = []
-    with closing(readonly(Path(home) / "state_5.sqlite")) as conn:
-        for _tid, path in conn.execute("SELECT id,rollout_path FROM threads WHERE id!=?", (thread_id,)):
-            candidates.extend(_history_variants(path))
-    for name in ("sessions", "archived_sessions"):
-        candidates.extend(_walk_files_matching(Path(home) / name, _is_history_filename))
-    seen = set()
     dependents = {}
-    for p in candidates:
-        key = os.path.normcase(os.path.abspath(p))
-        if key in seen:
-            continue
-        seen.add(key)
-        outcome, meta = _read_history_header(p)
-        if outcome == "missing":
-            continue
-        if outcome == "unchecked":
+    for entry in _codex_history_inventory(home):
+        if entry["outcome"] == "unchecked":
             if unchecked is not None:
-                unchecked.append(str(p))
+                unchecked.append(str(entry["path"]))
             continue
+        meta = entry["meta"]
         dep_id = meta["id"]
         if dep_id == tid_cf:
             continue
@@ -520,6 +548,11 @@ def delete_codex(packet, executable, activity):
             "Compressed histories could not be checked for fork dependents (Python 3.14 or later is required): "
             + ", ".join(packet["snapshot"]["unchecked_histories"])
         )
+    if packet["snapshot"].get("unresolved_histories"):
+        raise CleanupError(
+            "Unresolved histories naming this thread require review: "
+            + ", ".join(packet["snapshot"]["unresolved_histories"])
+        )
     rpc = CodexRPC(executable, home)
     try:
         if packet["snapshot"] != codex_snapshot(home, tid):
@@ -535,12 +568,22 @@ def delete_codex(packet, executable, activity):
         fs = filesystem()
         for member in packet["snapshot"]["files"]:
             if _path_exists(Path(member["path"])):
+                claims, _ = _codex_registered_claims(home)
+                key = os.path.normcase(os.path.abspath(_normalize_win_path(member["path"])))
+                if claims.get(key):
+                    rollout_cleanup.append({"path": member["path"], "outcome": "claimed_by_another_thread", "deleted_bytes": 0})
+                    continue
                 target = Path(member["path"]).absolute()
                 if not any(target.is_relative_to(home / root) for root in ("sessions", "archived_sessions")):
                     raise CleanupError("Reviewed residual is outside exact rollout roots")
                 outcome, reclaimed = fs.delete_exact(member | {"content_sha256": member["sha256"]})
                 rollout_cleanup.append({"path": member["path"], "outcome": outcome, "deleted_bytes": reclaimed})
-    residual_files = [f["path"] for f in packet["snapshot"]["files"] if _path_exists(Path(f["path"]))]
+    residual_set = {f["path"] for f in packet["snapshot"]["files"] if _path_exists(Path(f["path"]))}
+    tid_cf = tid.casefold()
+    for entry in _codex_history_inventory(home):
+        if entry["outcome"] == "header" and entry["meta"]["id"] == tid_cf:
+            residual_set.add(str(entry["path"]))
+    residual_files = sorted(residual_set)
     return {"thread_id": tid, "application_delete_completed": True, "database_residuals": rows,
             "file_residuals": residual_files, "complete": not rows and not residual_files and recall_cache.get("ok", False),
             "recall_cache": recall_cache,

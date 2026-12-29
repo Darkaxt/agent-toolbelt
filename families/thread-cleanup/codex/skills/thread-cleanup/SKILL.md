@@ -70,9 +70,13 @@ Inspect the complete child tree, verify each child inactive, delete leaves first
 then re-plan the parent after its child edges are removed. Protect current chats,
 unselected dependent chats and selected exclusions. Changed source snapshots
 require a renewed plan; an application error is not permission for custom SQL.
-Also inspect `fork_dependents` (history dependencies, not child-agent edges) and
+Also inspect `fork_dependents` (history dependencies, not child-agent edges),
 `unchecked_histories` (compressed `.zst` histories that require Python 3.14 or
-later to inspect, which also block deletion). The application refuses deletion
+later to inspect, which also block deletion), and `unresolved_histories` (files
+whose header names the selected thread without its ID in the filename or a
+matching registration, which also block deletion). Planning and deletion refuse
+whenever a selected rollout's header names a different thread or another row
+claims a selected segment. The application refuses deletion
 while surviving forks reference the
 source. Preserve unselected/current forks; do not edit lineage headers or database
 content to circumvent that refusal. Use an independently accepted replacement
