@@ -3,7 +3,7 @@ name: auditor-role
 description: For the auditor thread only. MUST be read in full at the start of every audit and follow-up round, and again after every context compaction - the auditor's limits, what to check and in which order, comparing with the owner's request and the original, where a change applies, the size ratchet, how to file findings and the exact reply format. Managers who want an audit use the auditor skill instead.
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   kind: management
   roles: "auditor"
 ---
@@ -41,14 +41,17 @@ Read them again in every audit where they apply; what you remember of them after
 ## Deployment audit: what to check
 
 1. Compare the change, and the specification, with the owner's request and with the
-   original, as in [originals](references/originals.md). Then validate each acceptance
+   original, as in [originals](references/originals.md), and the resulting product with the
+   owner's standing requests. A specification is no excuse for missing one. Then validate each acceptance
    criterion: met, not met or unverified, with evidence.
 2. For each capability the range adds, changes or fixes, and each distinct behavior
    change or fix taken from upstream, search the source yourself, not limited to the
    manager's list: where else would a user expect this? Look at every way into the
    product (window, command line, MCP tools, remote access, automation, service, import
    and export, restore and retry) and every sibling that does the same job, also those
-   with separate code and no link to the change yet. Compare with the list.
+   with separate code and no link to the change yet. Compare with the list. A new source,
+   provider or format has everything those in place have, in the same workflow: a separate
+   menu or pipeline for it is a missing place.
    - Planned work (an approach audit, or that part of a mixed range): does the plan cover
      each place and its check? Nothing has to be built.
    - Source changes: follow each path to its result and read the check results there are.

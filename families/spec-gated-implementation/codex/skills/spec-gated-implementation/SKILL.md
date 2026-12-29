@@ -5,7 +5,7 @@ license: MIT
 metadata:
   kind: management
   roles: "manager, service"
-  version: "0.11.1"
+  version: "0.12.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -46,7 +46,7 @@ Do not silently weaken, reinterpret, or remove a requirement. Only an explicit u
   planning reference, never a `Ruling:`.
 - **Everywhere it applies.** Before you add, change or fix something, or take in an upstream change, list every
   way in and every sibling product where a user could expect it, also places with separate code and no
-  link to it yet. Each gets a requirement and a check of its real result, or a valid reason. The planning
+  link to it yet. A new source, provider or format gets everything those in place have, in the same workflow. Each gets a requirement and a check of its real result, or a valid reason. The planning
   reference says how to search and which reasons count; for a small fix the list is one line.
 - **Status lives in the stage issues, never in the plan** or a local file: a short `Current state` with the next
   action, and one checkbox per criterion, ticked only with evidence. Update it at checkpoints and always before
