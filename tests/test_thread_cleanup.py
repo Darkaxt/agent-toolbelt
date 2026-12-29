@@ -182,6 +182,17 @@ class CleanupTests(unittest.TestCase):
                 with self.assertRaisesRegex(cleanup.CleanupError, "unknown\\.json"):
                     cleanup.live_claude_ids(home)
 
+    def test_live_detection_refuses_unusable_record_with_live_inner_pid(self):
+        processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            (sessions / "999.json").write_text(json.dumps({"pid": 2}), encoding="utf-8")
+            with patch.object(cleanup, "windows_processes", return_value=processes):
+                with self.assertRaisesRegex(cleanup.CleanupError, "999\\.json"):
+                    cleanup.live_claude_ids(home)
+
     def test_live_detection_passes_over_vanished_session_file(self):
         processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
         with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
@@ -213,6 +224,61 @@ class CleanupTests(unittest.TestCase):
             found = cleanup.fork_dependents(home, ID)
             self.assertEqual(found[0]["thread_id"], OTHER)
             self.assertEqual(found[0]["fork_boundary"], 42)
+
+    def test_fork_dependents_reads_first_line_over_65536_bytes(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            rollout = home / "large-header.jsonl"
+            record = {"type": "session_meta", "padding": "x" * 70000,
+                      "payload": {"id": OTHER, "forked_from_id": ID, "forked_from_ordinal_exclusive": 7}}
+            rollout.write_text(json.dumps(record) + "\n", encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(rollout)))
+                c.commit()
+            found = cleanup.fork_dependents(home, ID)
+            self.assertEqual(found, [{"thread_id": OTHER, "source_thread_id": ID, "fork_boundary": 7}])
+
+    def test_fork_dependents_cut_line_refuses_when_id_present_and_skips_when_absent(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            cut_with_id = home / "cut-with-id.jsonl"
+            cut_with_id.write_text('{"payload":{"forked_from_id":"' + ID + '"', encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(cut_with_id)))
+                c.commit()
+            with self.assertRaisesRegex(cleanup.CleanupError, "cut-with-id\\.jsonl"):
+                cleanup.fork_dependents(home, ID)
+
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            cut_without_id = home / "cut-unrelated.jsonl"
+            cut_without_id.write_text('{"payload":{"forked_from_id":"' + OTHER + '"', encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(cut_without_id)))
+                c.commit()
+            self.assertEqual(cleanup.fork_dependents(home, ID), [])
+
+    def test_fork_dependents_skips_vanished_rollout(self):
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            vanishing = home / "vanishing.jsonl"
+            vanishing.write_text("{}", encoding="utf-8")
+            with closing(sqlite3.connect(home / "state_5.sqlite")) as c:
+                c.execute("CREATE TABLE threads(id TEXT,rollout_path TEXT)")
+                c.execute("INSERT INTO threads VALUES (?,?)", (OTHER, str(vanishing)))
+                c.commit()
+            original_open = Path.open
+
+            def vanish_on_open(self, *args, **kwargs):
+                if self == vanishing:
+                    raise FileNotFoundError(str(self))
+                return original_open(self, *args, **kwargs)
+
+            with patch.object(Path, "open", vanish_on_open):
+                self.assertEqual(cleanup.fork_dependents(home, ID), [])
 
 
 class NativeActivityTests(unittest.TestCase):

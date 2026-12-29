@@ -116,21 +116,50 @@ def codex_snapshot(home, thread_id):
                 "database_rows": table_rows(home, thread_id)}
 
 
+MAX_FORK_HEADER_BYTES = 16 * 1024 * 1024
+
+
 def fork_dependents(home, thread_id):
     result = []
+    tid_bytes = thread_id.encode("utf-8")
+    try:
+        from compression import zstd as _zstd
+    except ImportError:
+        _zstd = None
+    read_errors = (OSError, _zstd.ZstdError) if _zstd is not None else (OSError,)
     with closing(readonly(Path(home) / "state_5.sqlite")) as conn:
         for tid, path in conn.execute("SELECT id,rollout_path FROM threads WHERE id!=?", (thread_id,)):
             p = Path(path)
-            if not p.is_file() or p.suffix == ".zst":
+            if not p.is_file():
+                continue
+            if p.suffix == ".zst" and _zstd is None:
                 continue
             try:
-                with p.open("rb") as stream:
-                    meta = json.loads(stream.readline(65536)).get("payload", {})
-                if meta.get("forked_from_id") == thread_id:
-                    result.append({"thread_id": tid, "source_thread_id": thread_id,
-                                   "fork_boundary": meta.get("forked_from_ordinal_exclusive")})
-            except (OSError, ValueError):
+                opener = _zstd.open if p.suffix == ".zst" else Path.open
+                with opener(p, "rb") as stream:
+                    raw = stream.readline(MAX_FORK_HEADER_BYTES + 1)
+            except FileNotFoundError:
                 continue
+            except read_errors as exc:
+                raise CleanupError(f"Unreadable rollout while checking fork dependents: {p}") from exc
+            if len(raw) > MAX_FORK_HEADER_BYTES:
+                if tid_bytes in raw:
+                    raise CleanupError(f"Unreadable fork-dependent rollout header exceeds limit: {p}")
+                continue
+            try:
+                header = json.loads(raw)
+            except ValueError as exc:
+                if tid_bytes in raw:
+                    raise CleanupError(f"Unreadable fork-dependent rollout header: {p}") from exc
+                continue
+            if not isinstance(header, dict) or not isinstance(header.get("payload"), dict):
+                if tid_bytes in raw:
+                    raise CleanupError(f"Unreadable fork-dependent rollout header: {p}")
+                continue
+            meta = header["payload"]
+            if meta.get("forked_from_id") == thread_id:
+                result.append({"thread_id": tid, "source_thread_id": thread_id,
+                               "fork_boundary": meta.get("forked_from_ordinal_exclusive")})
     return sorted(result, key=lambda r: r["thread_id"])
 
 
@@ -207,14 +236,12 @@ def live_claude_ids(home):
         except (OSError, ValueError):
             record = None
         pid = record.get("pid") if isinstance(record, dict) else None
+        has_valid_pid = isinstance(pid, int) and not isinstance(pid, bool) and pid > 0
         session_id = record.get("sessionId") if isinstance(record, dict) else None
-        usable = (
-            isinstance(pid, int) and not isinstance(pid, bool) and pid > 0
-            and isinstance(session_id, str) and bool(session_id.strip())
-        )
+        usable = has_valid_pid and isinstance(session_id, str) and bool(session_id.strip())
         if not usable:
             stem_pid = _session_file_pid(path)
-            if stem_pid is None or stem_pid in by_pid:
+            if stem_pid is None or stem_pid in by_pid or (has_valid_pid and pid in by_pid):
                 raise CleanupError(f"Unreadable live Claude session registration: {path}")
             continue
         if pid in by_pid:
