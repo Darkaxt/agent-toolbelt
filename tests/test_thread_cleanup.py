@@ -142,6 +142,65 @@ class CleanupTests(unittest.TestCase):
             with patch.object(cleanup, "windows_processes", return_value=processes):
                 self.assertEqual(cleanup.live_claude_ids(Path(value)), [OTHER])
 
+    def test_live_detection_passes_over_empty_or_unreadable_dead_session_files(self):
+        processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            (sessions / "2.json").write_text(json.dumps({"pid": 2, "sessionId": OTHER}), encoding="utf-8")
+            (sessions / "99991.json").write_text("", encoding="utf-8")
+            (sessions / "99992.json").write_text("{truncated", encoding="utf-8")
+            (sessions / "99993.json").write_text("[]", encoding="utf-8")
+            (sessions / "99994.json").write_text(json.dumps({"pid": True, "sessionId": ID}), encoding="utf-8")
+            (sessions / "99995.json").write_text(json.dumps({"pid": 99995, "sessionId": ""}), encoding="utf-8")
+            with patch.object(cleanup, "windows_processes", return_value=processes):
+                self.assertEqual(cleanup.live_claude_ids(home), [OTHER])
+
+    def test_live_detection_refuses_unreadable_session_file_for_live_pid(self):
+        processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
+        for content in ("", "{truncated", "[]", json.dumps({"pid": 2}), json.dumps({"pid": True, "sessionId": ID})):
+            with self.subTest(content=content):
+                with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+                    home = Path(value)
+                    sessions = home / "sessions"
+                    sessions.mkdir()
+                    bad = sessions / "2.json"
+                    bad.write_text(content, encoding="utf-8")
+                    with patch.object(cleanup, "windows_processes", return_value=processes):
+                        with self.assertRaisesRegex(cleanup.CleanupError, "2\\.json"):
+                            cleanup.live_claude_ids(home)
+
+    def test_live_detection_refuses_unreadable_session_file_with_non_pid_name(self):
+        processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            (sessions / "unknown.json").write_text("", encoding="utf-8")
+            with patch.object(cleanup, "windows_processes", return_value=processes):
+                with self.assertRaisesRegex(cleanup.CleanupError, "unknown\\.json"):
+                    cleanup.live_claude_ids(home)
+
+    def test_live_detection_passes_over_vanished_session_file(self):
+        processes = [{"Name": "claude.exe", "ProcessId": 2, "CommandLine": "claude"}]
+        with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
+            home = Path(value)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            vanishing = sessions / "2.json"
+            vanishing.write_text("", encoding="utf-8")
+            original_read_text = Path.read_text
+
+            def vanish_on_read(self, *args, **kwargs):
+                if self == vanishing:
+                    raise FileNotFoundError(str(self))
+                return original_read_text(self, *args, **kwargs)
+
+            with patch.object(cleanup, "windows_processes", return_value=processes), \
+                 patch.object(Path, "read_text", vanish_on_read):
+                self.assertEqual(cleanup.live_claude_ids(home), [])
+
     def test_fork_dependencies_are_not_confused_with_spawn_edges(self):
         with tempfile.TemporaryDirectory(dir="D:/Temp") as value:
             home = Path(value)

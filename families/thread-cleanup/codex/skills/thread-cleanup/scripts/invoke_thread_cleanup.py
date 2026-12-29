@@ -183,6 +183,15 @@ def windows_processes():
     return list(processes.values())
 
 
+def _session_file_pid(path):
+    stem = path.stem
+    if stem.isascii() and stem.isdigit():
+        pid = int(stem)
+        if pid > 0:
+            return pid
+    return None
+
+
 def live_claude_ids(home):
     ids = set()
     if os.name != "nt":
@@ -191,9 +200,25 @@ def live_claude_ids(home):
     processes = windows_processes()
     by_pid = {r["ProcessId"]: r.get("CommandLine") for r in processes}
     for path in (Path(home) / "sessions").glob("*.json"):
-        record = json.loads(path.read_text(encoding="utf-8"))
-        if record.get("pid") in by_pid:
-            ids.add(record.get("sessionId"))
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError):
+            record = None
+        pid = record.get("pid") if isinstance(record, dict) else None
+        session_id = record.get("sessionId") if isinstance(record, dict) else None
+        usable = (
+            isinstance(pid, int) and not isinstance(pid, bool) and pid > 0
+            and isinstance(session_id, str) and bool(session_id.strip())
+        )
+        if not usable:
+            stem_pid = _session_file_pid(path)
+            if stem_pid is None or stem_pid in by_pid:
+                raise CleanupError(f"Unreadable live Claude session registration: {path}")
+            continue
+        if pid in by_pid:
+            ids.add(session_id)
     # Explicit command references catch forks that still read an older history.
     import re
     for process in processes:
