@@ -96,7 +96,8 @@ that it reports with message_thread. You write:
   saves more than any effort setting.
 - **Not to touch:** paths, other repositories, credentials, live state.
 - **Rules:** the gates its commands need, where builds run, whether it may commit and push. To wait
-  for CI or a gate job it calls Reframe's `monitor` once and ends its turn, instead of polling or guessing a time.
+  for CI or a gate job it calls Reframe's `monitor` once, instead of polling or guessing a time: it goes on at
+  once when the answer already has the result, and otherwise ends its turn.
 - **Scratch:** one exact folder.
 - **Only its task:** it fixes what the task names. Any other fault it comes across it leaves alone and reports: file,
   line, how it fails. A fault in the code it writes for the task is part of the task.

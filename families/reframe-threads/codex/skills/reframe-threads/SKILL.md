@@ -55,12 +55,12 @@ names, folders, goals, the brief template, sharing skills with Gemini, images. W
 - **`expect_report`** on message_thread: omitted, your message to a thread listed under you awaits its report as above;
   `true` to another thread asks for an answer too, and if it stops without one you get only a notice (none of its
   turns, as it is not yours); `false` marks a message that needs no answer (a status note: nothing comes back).
-- **To wait for a GitHub run, a PR's checks or a gate job:** call `monitor` once (reframe-tasks skill) and end your
-  turn. You are shown as waiting, and your opener is not told that you stopped.
+- **To wait for a GitHub run, a PR's checks or a gate job:** call `monitor` once (reframe-tasks skill). Go on
+  if the answer already has the result; otherwise end your turn: you show as waiting, and your opener is not told you stopped.
 - **To check progress:** use `read_thread` (`name`, optional `turns`, at most 100). The turns arrive later as a message,
   through your inbox when they're long, with the transcript path. Wait for that message: **never browse Reframe's
   `messages` folder** for it. That folder holds every thread's messages; a file there that wasn't named in a message
-  typed to you is not yours (its first line says whom it is for). Don't act on it, and don't tell anyone it reached you.
+  typed to you is not yours. Don't act on it.
 - **A long message to you** arrives as `[Reframe: the message (N characters) waits for you: call the read_message tool
   with id "..." ...]`. Call `read_message` with that id: it gives the whole text and removes it from your inbox (the
   text stays in your conversation, and in its history after a compaction). Only without that tool, read the file the
