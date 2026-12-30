@@ -52,8 +52,10 @@ both, `beside: "repair: <released version and what is broken>"` for something al
 It ends when its issue is closed, or with your next request: `previous: "released: <version>"` or `"parked: <reason>"`.
 Say released only when it is, and park only a stage that is BLOCKED (spec-gated-implementation, gaps), never to get
 the next one started. With several open, one line each, starting with its name: `owner/repo#12 released: 1.4.0`.
-Stopping or deleting workers does not end it. New work for a worker whose delivery has ended needs `delivers` in
-message_thread or wake_thread too; a closing word goes with `expect_report: false`.
+Stopping or deleting workers does not end it. Giving a worker new work with message_thread or wake_thread needs
+`delivers` too when that work belongs to another delivery than its last, or its delivery has ended: same rule, same
+exceptions, and a repair goes first. Without it Reframe takes the message as part of the old delivery. A closing word
+goes with message_thread and `expect_report: false`.
 
 Reframe reads the quota at that moment, picks the provider and its top regular model, puts
 the worker's limits and the reporting rule above your brief, and opens the thread. The answer
@@ -111,7 +113,7 @@ and needs a skill, check that it is in that folder first (reframe-threads, "Shar
 
 Do independent work or end your turn; the report arrives as a message. Don't poll. Steer it
 with message_thread, in one message with everything you have. If a message changes the
-task, say what is replaced.
+task, say what is replaced, and give `delivers` when it now works for another delivery.
 
 ## Check the delivery
 
