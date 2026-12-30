@@ -39,8 +39,21 @@ Write the brief to a file in your task's scratch folder, then call Reframe's
 ```text
 request_worker { name: <short, unique>, brief_file: <absolute path>,
                  folder: <its project's folder, optional>, reasoning_effort: <low if omitted>,
+                 delivers: <owner/repo#number of the delivery>,
                  goal: <condition checkable from real state, for a batch, optional> }
 ```
+
+**`delivers`** (needed from Reframe 0.11.0.266 on; leave it out before): the stage, bug fix or release this work is
+part of, as `owner/repo#number`, `#number` with the folder's repository, or a short release name where there is no
+GitHub repository. All parts, tests and audit fixes of one release name the same one, also when a fix has an issue of
+its own; sibling apps released separately are separate ones. The first worker opens that delivery; a request for another
+one is refused until it has ended. Two exceptions, shown to the owner: `beside: "owner: <his words>"` when he asked for
+both, `beside: "repair: <released version and what is broken>"` for something already released.
+It ends when its issue is closed, or with your next request: `previous: "released: <version>"` or `"parked: <reason>"`.
+Say released only when it is, and park only a stage that is BLOCKED (spec-gated-implementation, gaps), never to get
+the next one started. With several open, one line each, starting with its name: `owner/repo#12 released: 1.4.0`.
+Stopping or deleting workers does not end it. New work for a worker whose delivery has ended needs `delivers` in
+message_thread or wake_thread too; a closing word goes with `expect_report: false`.
 
 Reframe reads the quota at that moment, picks the provider and its top regular model, puts
 the worker's limits and the reporting rule above your brief, and opens the thread. The answer
