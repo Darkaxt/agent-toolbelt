@@ -16,7 +16,10 @@ record of status, called the **stage issue** below.
   objective, dependencies, the required evidence, and one checkbox per acceptance
   criterion with its requirement ID.
 - **Status:** open without a status label is not started, `stage:active` is the one
-  ACTIVE stage, `stage:blocked` is BLOCKED, closed is verified complete.
+  ACTIVE stage, `stage:blocked` is BLOCKED, closed is verified complete. Set `stage:active`
+  before the stage's first edit or brief. First list the repository's open `stage:active`
+  issues in all milestones, and the open bugs and audit blockers of delivered stages: any of
+  them comes first ([gaps](gaps.md), "One Stage At A Time"). Work on a stage without the label is a mistake to correct at once.
 - **Current state:** keep a short `Current state` section at the top of the body and
   edit it in place: what is done, what remains, the next action. Update it at
   meaningful checkpoints and always before pausing or handing over.

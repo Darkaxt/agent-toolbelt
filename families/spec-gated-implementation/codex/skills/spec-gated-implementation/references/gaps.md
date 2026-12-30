@@ -1,6 +1,27 @@
 # Blockers, parking and deferrals
 
-Read this before you mark a stage BLOCKED, move required work to another stage, or advance with a known gap.
+Read this before you start a stage or hand out work while one is open, mark a stage BLOCKED, move required work to another stage, or advance with a known gap.
+
+### One Stage At A Time
+
+The owner, 2026-12-30, about streamed videos being built while the torrent downloads were still broken: "What
+part of this is staged deployment?!"
+
+- **One ACTIVE stage per project,** not per plan, milestone, branch, worker or thread. Only a component with its own
+  service thread and its own releases counts by itself.
+- **The next stage starts when this one is delivered:** its criteria verified and, when it ships, audited and released.
+  "Written, waiting for its test run" or "blocked by the audit" is not delivered. Until then nothing of a later stage
+  is coded, tested, tried out or handed to anyone, also not in a separate branch or in different files.
+  Specifying and planning later stages is allowed when the current one does not wait for you.
+- **Broken delivered work comes first.** Before a stage starts, look at the open bugs and `audit:blocker` and
+  `audit:deferred` issues of everything already delivered. A confirmed defect the user can meet in normal use is
+  fixed and released first, and reopens its stage when it breaks a criterion of it. The user can order it otherwise.
+- **A free worker place** goes to whatever delivers the current stage sooner: its remaining parts, tests that can
+  already run, reproductions, checks of a delivery. If there is nothing, it stays free.
+- **Parking** a BLOCKED stage (below) is the only way to the next one without delivering. Waiting for a worker, a
+  build, a test run or an audit round is not BLOCKED.
+- **You find a second stage in progress:** stop its work, commit what is there on its own branch, note it in its issue,
+  and put everyone on the first one. It does not go along in the first one's release.
 
 ### Blocker
 

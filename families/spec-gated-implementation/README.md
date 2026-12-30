@@ -8,6 +8,9 @@ This family intentionally has no runtime package or CLI. Its canonical cross-age
 
 Install that same folder in Codex or a Claude-compatible personal skill root. The workflow requires repeated specification reconciliation, blocker closure before stage advancement, and zero tracked deferrals before completion.
 
+Version 0.13.0 limits a project to one stage at a time across plans, branches and workers:
+broken delivered work comes first, and a free worker is no reason to start the next stage.
+
 Version 0.7.0 adds how to keep the stage issue current with Reframe's `update_stage` tool.
 
 Version 0.11.1 is a short core with the binding rules, meant to stay in context, plus `references/` for the

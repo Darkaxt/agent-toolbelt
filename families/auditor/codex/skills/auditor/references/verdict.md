@@ -10,7 +10,7 @@
   release that is otherwise better for the user. To defer, relabel the issue
   `audit:deferred` (it stays open; create the label if missing) and comment why and which later release fixes
   it. The open issue is the tracker: it is fixed in that release, and the next
-  audit's brief lists it. Never defer a regression this change introduces, data
+  audit's brief lists it. That release comes before any new stage or feature starts. Never defer a regression this change introduces, data
   loss or a security hole.
 - Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
   bug fixed. A pre-existing should that is large may ship in the next release, but
