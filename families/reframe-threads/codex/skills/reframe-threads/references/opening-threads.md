@@ -70,7 +70,7 @@ asked for this thread or named its role), `service` (a persistent service thread
 `reasoning_effort` are optional (the argument is `reasoning_effort`, not `effort`). Prompts over the size limit are
 refused: put long details in a file and point to it.
 
-With `reason` service, give `delivers` too (from Reframe 0.11.0.266 on; worker skill): the delivery this thread is
+With `reason` service, give `delivers` too (worker skill): the delivery this thread is
 opened for. With reason owner it is optional; a reviewer takes none. A service thread has its own open delivery, apart
 from its manager's.
 
