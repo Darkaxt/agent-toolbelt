@@ -70,6 +70,10 @@ asked for this thread or named its role), `service` (a persistent service thread
 `reasoning_effort` are optional (the argument is `reasoning_effort`, not `effort`). Prompts over the size limit are
 refused: put long details in a file and point to it.
 
+With `reason` service, give `delivers` too (from Reframe 0.11.0.266 on; worker skill): the delivery this thread is
+opened for. With reason owner it is optional; a reviewer takes none. A service thread has its own open delivery, apart
+from its manager's.
+
 **Goals (Reframe 0.11.0-claudegpt.214 on).** A worker on a batch (renders, a list of files, a migration) tends to stop
 after each item and wait for you. Give it a `goal` in `request_worker` (in open_thread for a thread that is not a
 worker), or later with **set_goal** (`name`, `goal`; an empty
