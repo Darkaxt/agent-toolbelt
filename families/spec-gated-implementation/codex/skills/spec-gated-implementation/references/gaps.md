@@ -20,6 +20,9 @@ part of this is staged deployment?!"
   already run, reproductions, checks of a delivery. If there is nothing, it stays free.
 - **Parking** a BLOCKED stage (below) is the only way to the next one without delivering. Waiting for a worker, a
   build, a test run or an audit round is not BLOCKED.
+- **Only a step of the user is left:** tell him the step, in plain words, as soon as he can take it, and again in the
+  next report until he answers. An issue that says "waiting for the user" has not asked him. When the thing a BLOCKED
+  stage waits for is delivered, update that stage the same day.
 - **You find a second stage in progress:** stop its work, commit what is there on its own branch, note it in its issue,
   and put everyone on the first one. It does not go along in the first one's release.
 
