@@ -39,6 +39,10 @@ require the full suite. Broaden checks when risk or an explicit requirement
 requires it. Required integration and recovery checks must not be skipped to
 make a patch appear efficient.
 
+**Before a benchmark, load test, soak or repeated run,** name the requirement it answers and whose it is ([planning](planning.md),
+"No invented limits"). Without one, don't run it. A result that is within its limit but noisy is a pass with the
+noise reported; more rounds need a decision that depends on them.
+
 ### Compilation Boundary And Original Tickets
 
 Before a stage's first build, reconcile that stage's complete implementation against

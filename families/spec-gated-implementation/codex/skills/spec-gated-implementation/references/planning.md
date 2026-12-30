@@ -8,6 +8,13 @@ Create or identify one authoritative specification document before implementatio
 
 The specification must contain clear requirements and acceptance criteria. Give non-trivial requirements stable identifiers when that improves traceability.
 
+**No invented limits.** A number, tolerance, benchmark or measurement is a criterion only when the user asked
+for it, an original or a platform sets it, or something real breaks beyond it; the criterion names which.
+Anything else you may measure once, if it is quick, to choose a setting, and it never holds a stage. The user,
+2026-12-30, about an hour-long benchmark repeated to meet tolerances the thread had written into its own
+specification: "Which part of the pipeline requires a heavy benchmark?" Found one in a specification you wrote or
+took over: take it out with a `Ruling:`, stop its run and go on. That weakens no requirement of the user.
+
 Quote the user's request in his own words at the top of the specification. When the
 specification is narrower than those words, the words count.
 
