@@ -15,7 +15,7 @@
   2026-12-30, about sign-out faults the audits found around his feature, which held three apps: "your sign-out issues
   fall directly under the deferral category. I don't see at any point that they are blockers of any type." Postpone it
   as below without asking him, and don't look for more cases of it now. If it can cost him data or expose something
-  in the way he uses the product, it goes next, as a repair of its own.
+  in the way he uses the product, it goes next, before the next stage, as a repair of its own on a task with a date.
 - **Postponed findings are implemented with the next stage,** whatever their level: deferred blockers, shoulds,
   maintenance, places a partial release left out. The owner, 2026-12-30: "the rule of thumb is that posponed findings
   should be implemented with the next stage" and "posponed findings should have clashed with the rule of never delaying

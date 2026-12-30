@@ -22,7 +22,9 @@ part of this is staged deployment?!"
 - **Broken delivered work comes first.** Before a stage starts, look at the open bugs and `audit:blocker`
   issues of everything already delivered. A confirmed defect the user can meet in normal use is
   fixed and released first, and reopens its stage when it breaks a criterion of it. The user can order it otherwise.
-  A fault found only by reading code, or one that needs a situation he is not in, is not this: it goes with the next stage.
+  A fault found only by reading code, or one that needs a situation he is not in, is not this: it goes with
+  the next stage, unless it can cost him data or expose something in the way he uses the product. That one is repaired
+  next, by itself.
 - **Postponed findings go with the next stage.** Its issue lists every open audit finding of the product, of any
   level, as a criterion before its first edit (related small ones together); they are built, checked and shipped with it.
 - **One version at a time.** The owner, 2026-12-30: "Why are you implementing several versions at the same time" and
