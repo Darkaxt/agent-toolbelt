@@ -5,7 +5,7 @@ license: MIT
 metadata:
   kind: management
   roles: "manager, service"
-  version: "0.13.0"
+  version: "0.13.1"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
