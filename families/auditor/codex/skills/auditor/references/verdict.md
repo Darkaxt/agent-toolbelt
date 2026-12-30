@@ -13,8 +13,15 @@
   audit's brief lists it. That release comes before any new stage or feature starts. Never defer a regression this change introduces, data
   loss or a security hole.
 - Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
-  bug fixed. A pre-existing should that is large may ship in the next release, but
-  it is fixed, not just reported. Nits are your call.
+  bug fixed. A pre-existing one may ship in the next release, but it is fixed, not
+  just reported. Nits are your call.
+- **The first audit closes the release's scope.** (The owner, 2026-12-30, about seven finished features held for 21 hours
+  through five rounds: "without any release in 12 hours... I don't even know what is it working on".) Later rounds
+  hold only fixes for it. A blocker the range neither introduces nor makes worse, found in code around it, goes to the
+  release right after under its issue, before any new work. When one change of several keeps blocking, take it out
+  and ship the others, each whole.
+- **After the second blocked round** tell the owner at once, in plain words: what he gets, what holds it, and what you
+  change to get it out. Repeat it at every further block.
 - Maintenance issues do not hold the release. Address them in a later one: batch
   related ones into a refactoring change (in spec-gated work, a consolidation stage
   when the stage-closure assessment agrees), and close each by that commit or with

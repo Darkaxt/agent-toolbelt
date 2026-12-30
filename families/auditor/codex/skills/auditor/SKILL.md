@@ -5,7 +5,7 @@ license: MIT
 metadata:
   kind: management
   roles: "manager"
-  version: "0.14.0"
+  version: "0.15.0"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -51,8 +51,9 @@ refuses any other thread and names its manager.
   fix-and-retest loop, audit each reinstall; its diff since the last audited one
   is small, so the round is quick. (2026-12-21: a game add-on was reinstalled
   several times by file copy with no audit because nothing looked like a release.)
-- Audit what is new since the last audited deployment, as one diff. Several changes
-  going out together get one audit, not one each.
+- Audit what is new since the last audited deployment, as one diff. Changes that are
+  finished at the same time get one audit, not one each. A finished change never waits for
+  an unrelated one that is not: it ships whole, by itself.
 - Skip it for changes that alter no executable behavior: docs, comments, release
   notes, version bumps alone.
 - The owner can waive it for one named deployment ("deploy without audit"). Nobody
