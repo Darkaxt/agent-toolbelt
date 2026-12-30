@@ -39,7 +39,8 @@ require the full suite. Broaden checks when risk or an explicit requirement
 requires it. Required integration and recovery checks must not be skipped to
 make a patch appear efficient.
 
-**Before a benchmark, load test, soak or repeated run,** name the requirement it answers and whose it is ([planning](planning.md),
+**No benchmark, load test or soak** without a performance audit the user asked for or a performance bug being fixed. Before
+any long or repeated run, name the requirement it answers and whose it is ([planning](planning.md),
 "No invented limits"). Without one, don't run it. A result that is within its limit but noisy is a pass with the
 noise reported; more rounds need a decision that depends on them.
 

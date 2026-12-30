@@ -10,7 +10,10 @@ The specification must contain clear requirements and acceptance criteria. Give 
 
 **No invented limits.** A number, tolerance, benchmark or measurement is a criterion only when the user asked
 for it, an original or a platform sets it, or something real breaks beyond it; the criterion names which.
-Anything else you may measure once, if it is quick, to choose a setting, and it never holds a stage. The user,
+**Performance** is no criterion of its own: no benchmarks, load tests or search for gains unless the user asks for a
+performance audit. "Obvious perfomance bugs needs to be taken care of, but wasting my quota searching for gains when I
+have other projects to worry about..." (the user, 2026-12-30). A freeze, a leak or work that visibly takes far too
+long is such a bug: fix it, and check that it is gone. The user,
 2026-12-30, about an hour-long benchmark repeated to meet tolerances the thread had written into its own
 specification: "Which part of the pipeline requires a heavy benchmark?" Found one in a specification you wrote or
 took over: take it out with a `Ruling:`, stop its run and go on. That weakens no requirement of the user.
