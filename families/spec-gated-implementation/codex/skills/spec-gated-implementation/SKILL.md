@@ -5,7 +5,7 @@ license: MIT
 metadata:
   kind: management
   roles: "manager, service"
-  version: "0.12.0"
+  version: "0.13.0"
   compatibility: Instruction-only workflow for Codex, Claude, and other agents that can maintain project documents and run verification.
 ---
 
@@ -13,7 +13,7 @@ metadata:
 
 Keep the authoritative specification, not the staged plan, as the source of truth throughout implementation.
 
-Skip this workflow for trivial one-step edits or purely read-only investigation. Use it for features, projects, migrations, and other multi-stage implementation where omissions can accumulate between stages.
+Skip this workflow for trivial one-step edits or purely read-only investigation. Use it for features, projects, migrations and other multi-stage work.
 
 Applicable standing instructions govern authority, stage statuses, parking and
 delivery. This skill supplies reconciliation techniques, not permission to add
@@ -27,7 +27,7 @@ approvals, delegation, release authority or new scope.
 | setting up, taking over or first updating stage issues | [GitHub issues](references/github-issues.md) |
 | a stage spans several layers, a part goes to a worker, or the same broad read is about to repeat | [context](references/context.md) |
 | before a stage's first build or test run, and after a failed one | [build and validate](references/build-and-validate.md) |
-| a required gap stays open past its stage, or a stage cannot go on | [gaps](references/gaps.md) |
+| before you start a stage or fill a free worker place, a gap stays open, or a stage cannot go on | [gaps](references/gaps.md) |
 | a stage is verified, and before you call the plan complete | [closing](references/closing.md) |
 
 The rest of this file binds all the time.
@@ -52,14 +52,15 @@ Do not silently weaken, reinterpret, or remove a requirement. Only an explicit u
   action, and one checkbox per criterion, ticked only with evidence. Update it at checkpoints and always before
   pausing or handing over, and read it first after a compaction. Only the plan's owner writes it.
 
-Update the stage issue at meaningful integration checkpoints. Do not create a new
-document, artificial stage, issue or checkpoint report for each component or small edit.
+Do not create a new document, stage, issue or checkpoint report for each component or small edit.
 
 ## 2. Run The Stage Loop
 
 For every stage:
 
-1. Implement only the planned stage scope, with at most one ACTIVE stage.
+1. Implement only the planned stage scope, with at most one ACTIVE stage in the whole project, whoever does
+   the work. Nothing of a later stage is built, tried or handed out before this one is delivered, and broken
+   delivered work comes before any new stage. A free worker is no reason ([gaps](references/gaps.md)).
 2. Prioritize the narrowest required integrated workflow and its remaining acceptance criteria.
 3. Check source-stage criteria by inspection. Open the compilation boundary (section 3) only after the stage's source reconciliation; then validate the integrated outcome against its assigned criteria and inspect actual evidence.
 4. Re-read the authoritative specification, not only the plan.
@@ -82,8 +83,7 @@ and ask only for an irreversible or destructive action, a security-sensitive
 action, a change to required behavior or scope (section 1), or a specification
 so broken that every path forward is a guess.
 
-Keep long build and test output in a log file and read its tail and failures;
-do not paste whole logs into the conversation.
+Keep long build and test output in a log file; read its tail and failures.
 
 ## 3. Implement, Build And Report
 
