@@ -43,8 +43,9 @@ listed the old panel and the brief did not ask.)
 - The manager gives the owner's words, the original (source, version and where it runs)
   and the list of what it offers (spec-gated-implementation, "Work Based On An
   Original"), with pictures of the original's windows, tabs and menus.
-- After the build, compare both running programs window by window before you tell the owner the work
-  is complete, unless the brief already had pictures of ours. A row missing then goes back as a
-  follow-up round.
+- After the build, compare every screen of both programs in pairs of pictures (spec-gated-implementation,
+  "Work Based On An Original", step 4) before you tell the owner the work is complete. Pictures of some pages in
+  the brief excuse none of the others; reuse only a finished comparison of a screen that has not changed since. A
+  difference without a valid reason goes back as a follow-up round.
 - What the auditor accepts as a reason for a missing row, and when a partial release is allowed, is in the
   auditor-role skill, "Work based on an original". Read it before you leave a row out.
