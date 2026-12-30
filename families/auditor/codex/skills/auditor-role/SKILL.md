@@ -3,7 +3,7 @@ name: auditor-role
 description: For the auditor thread only. MUST be read in full at the start of every audit and follow-up round, and again after every context compaction - the auditor's limits, what to check and in which order, comparing with the owner's request and the original, where a change applies, the size ratchet, how to file findings and the exact reply format. Managers who want an audit use the auditor skill instead.
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
   kind: management
   roles: "auditor"
 ---
@@ -106,10 +106,10 @@ they outlive its context and the next audit starts from them:
 - It searches the open `audit` issues first: the same defect gets a comment on the
   existing issue, never a duplicate.
 - On later rounds and audits it comments `resolved` or `still open` on the issues it
-  rechecks, and reopens one that was closed without a working fix. It leaves the
-  manager's `audit:deferred` relabelling alone and does not count those as blockers. It does not
-  reopen one the manager closed as overruled after weighing its rebuttal; it may
-  add a comment that it still disagrees.
+  rechecks, and reopens one that was closed without a working fix. An `audit:deferred`
+  issue is no blocker in the release that deferred it, and one in every later release, unless
+  the owner's quoted words extend it. It does not reopen one the manager closed as
+  overruled after weighing its rebuttal.
 - Public repositories: nothing from outside the repository in issue text (local
   paths, host names, other projects, credentials).
 - The verdict names each finding's issue number. Only without a GitHub remote, or
