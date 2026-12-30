@@ -8,8 +8,14 @@
   blocker, decide whether it blocks this release or is deferred. Defer only one that
   this change does not introduce or make worse and that breaks no criterion of the stage or
   fix being shipped: a stage ships whole, and "it holds back the release" is no reason. To defer, relabel the issue
-  `audit:deferred` (it stays open; create the label if missing) and comment why. Never defer a regression
-  this change introduces, and never data loss or a security hole, old or new.
+  `audit:deferred` (it stays open; create the label if missing) and comment why. Never defer a fault
+  this change introduces or makes worse.
+- **An old fault never holds a release,** whatever its kind, data loss and security included, unless what ships fails
+  because of it. It is already on the owner's devices, so holding his feature back protects nobody. The owner,
+  2026-12-30, about sign-out faults the audits found around his feature, which held three apps: "your sign-out issues
+  fall directly under the deferral category. I don't see at any point that they are blockers of any type." Postpone it
+  as below without asking him, and don't look for more cases of it now. If it can cost him data or expose something
+  in the way he uses the product, it goes next, as a repair of its own.
 - **Postponed findings are implemented with the next stage,** whatever their level: deferred blockers, shoulds,
   maintenance, places a partial release left out. The owner, 2026-12-30: "the rule of thumb is that posponed findings
   should be implemented with the next stage" and "posponed findings should have clashed with the rule of never delaying
@@ -19,13 +25,13 @@
   The auditor blocks a deployment while an older finding has neither. That stage is not complete and does not ship while one is
   open, and none is put off a second time unless the owner's own words say so. A repair released before it doesn't wait
   for them, also when a task's date has passed: that finding then goes first after the repair. Tell him each deferred blocker in plain words when you defer it, and again when it is fixed.
-- A fix that is already written is never left out to save an audit round.
-- Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
-  bug fixed. A pre-existing should may be postponed as above, a pre-existing blocker
-  only when it may be deferred. Nits are your call.
+- A fix that is already written and passes its checks is never left out to save an audit round. An unfinished one for an old
+  fault stays on its branch for the next stage.
+- Fix confirmed blockers and shoulds of the change in this release, old faults with the next stage: a bug found is a
+  bug fixed, in that order. Nits are your call.
 - **The first audit closes the release's scope.** (The owner, 2026-12-30, about seven finished features held for 21 hours
   through five rounds: "without any release in 12 hours... I don't even know what is it working on".) Later rounds
-  hold only fixes for it. A blocker found in code around it is fixed in it too, unless it may be deferred as above.
+  hold only fixes for it. An old fault found in the code around it goes to the next stage.
   When one independent change of several keeps blocking, take it out and ship the others, each whole; never a part of
   a stage.
 - **After the second blocked round** tell the owner at once, in plain words: what he gets, what holds it, and what you

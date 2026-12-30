@@ -5,7 +5,7 @@ license: MIT
 metadata:
   kind: management
   roles: "manager"
-  version: "0.15.1"
+  version: "0.15.2"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 

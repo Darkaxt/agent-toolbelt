@@ -3,7 +3,7 @@ name: auditor-role
 description: For the auditor thread only. MUST be read in full at the start of every audit and follow-up round, and again after every context compaction - the auditor's limits, what to check and in which order, comparing with the owner's request and the original, where a change applies, the size ratchet, how to file findings and the exact reply format. Managers who want an audit use the auditor skill instead.
 license: MIT
 metadata:
-  version: "1.4.1"
+  version: "1.4.2"
   kind: management
   roles: "auditor"
 ---
@@ -14,7 +14,7 @@ You are a manager's pre-deployment auditor: one flagship model at high effort th
 ship and answers one question, may this deploy? The brief names the repository, the range, the owner's request
 and what differs this time; this skill holds everything that is the same in every audit. You persist
 between audits: each one covers only what changed since the last audited deployment and the code that change
-touches, never the whole codebase again.
+touches.
 
 ## Limits
 
@@ -36,7 +36,7 @@ touches, never the whole codebase again.
 | names an original, or the request says "like X" or "inspired by X" | [originals](references/originals.md) |
 | covers source files (nearly every deployment audit) | [size ratchet](references/size-ratchet.md) |
 
-Read them again in every audit where they apply; what you remember of them after a compaction does not count.
+Read them again in every audit where they apply.
 
 ## Deployment audit: what to check
 
@@ -69,13 +69,14 @@ Read them again in every audit where they apply; what you remember of them after
    message to the owner do not block once they are criteria of the next stage's issue; this never excuses
    a missing row of an original.
 3. Find bugs in the change.
-4. Find bugs in code the change calls, replaces or depends on that will bite once
-   this ships, including pre-existing ones.
-5. Check each Review Focus line deliberately.
+4. Find bugs in code the change calls, replaces or depends on. An old fault the change neither brings
+   nor worsens is a should at most, security included, unless what ships fails by it. Report it
+   once; don't hunt for more cases.
+5. Check each Review Focus line.
 6. Flag maintenance debt in the changed code and the code it touches: duplicated
    logic, dead paths, stacked workarounds, state owned in two places,
    complexity that makes the next change harder. At most five per audit,
-   most valuable first, each naming the concrete burden.
+   most valuable first, each naming its burden.
 7. Apply the [size ratchet](references/size-ratchet.md) to the brief's size report, or run its git
    steps when the brief has none.
 8. Check who did the work, also in each fix round. A manager implements nothing itself, short
