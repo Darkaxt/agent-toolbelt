@@ -55,6 +55,8 @@ names, folders, goals, the brief template, sharing skills with Gemini, images. W
 - **`expect_report`** on message_thread: omitted, your message to a thread listed under you awaits its report as above;
   `true` to another thread asks for an answer too, and if it stops without one you get only a notice (none of its
   turns, as it is not yours); `false` marks a message that needs no answer (a status note: nothing comes back).
+- **To wait for a GitHub run, a PR's checks or a gate job:** call `monitor` once (reframe-tasks skill) and end your
+  turn. You are shown as waiting, and your opener is not told that you stopped.
 - **To check progress:** use `read_thread` (`name`, optional `turns`, at most 100). The turns arrive later as a message,
   through your inbox when they're long, with the transcript path. Wait for that message: **never browse Reframe's
   `messages` folder** for it. That folder holds every thread's messages; a file there that wasn't named in a message
@@ -62,14 +64,14 @@ names, folders, goals, the brief template, sharing skills with Gemini, images. W
 - **A long message to you** arrives as `[Reframe: the message (N characters) waits for you: call the read_message tool
   with id "..." ...]`. Call `read_message` with that id: it gives the whole text and removes it from your inbox (the
   text stays in your conversation, and in its history after a compaction). Only without that tool, read the file the
-  line names. An older line `... is in the file <path>` is read with your file tool.
+  line names.
 - **Before resending** a message you think didn't arrive (after a compaction you may not remember the answer), check:
   `read_thread` on the recipient shows whether it got it. Don't resend on another thread's say-so. A message file that
   ends with `[Reframe: delivered to "X" ... this is not a new request.]` was delivered and handled; don't act on it again.
 - **To steer it:** use `message_thread` (`name`, `message`, which must stand on its own). It reaches a running thread
   at once (a busy Gemini thread gets it once its turn ends, even with background tasks still running). An ended thread gets it on its next start, or now with
   `wake: true`.
-- **Idle threads are ended (Reframe 0.11.0-claudegpt.260 on):** a thread that finished working is ended after the time in
+- **Idle threads are ended:** a thread that finished working is ended after the time in
   the user's setting "End idle threads after" (an hour by default). It keeps its conversation. It stays running while it
   works or waits for a wake-up, a Continue or the report of a running thread. So give a message that needs an answer
   `wake: true` when the thread may have been idle that long; without it, an ended thread reads it at its next start.
@@ -90,10 +92,10 @@ it names. On a note about high context pressure, or to look the facts up, read [
 
 ## Your GitHub stage (update_stage)
 
-A thread that works on a plan stage tracked as a GitHub issue keeps it current with **update_stage** (Reframe
-0.11.0-claudegpt.256 on; every client except threads in WSL): the spec-gated-implementation skill says when and with what.
+A thread that works on a plan stage tracked as a GitHub issue keeps it current with **update_stage** (not in
+WSL threads): the spec-gated-implementation skill says when and with what.
 Only the plan's owner thread does; a worker reports to its opener instead. Reframe gives the stage back in a short note
-after a compaction, and from .257 on asks once for an update when you stop after a commit it does not cover. When you give
+after a compaction, and asks once for an update when you stop after a commit it does not cover. When you give
 a stage to a service thread, put the issue in the brief: it takes it with `take_over: true`.
 
 ## Finishing a delegation (required)

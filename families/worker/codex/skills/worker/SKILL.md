@@ -43,7 +43,7 @@ request_worker { name: <short, unique>, brief_file: <absolute path>,
                  goal: <condition checkable from real state, for a batch, optional> }
 ```
 
-**`delivers`** (needed from Reframe 0.11.0.266 on; leave it out before): the stage, bug fix or release this work is
+**`delivers`**: the stage, bug fix or release this work is
 part of, as `owner/repo#number`, `#number` with the folder's repository, or a short release name where there is no
 GitHub repository. All parts, tests and audit fixes of one release name the same one, also when a fix has an issue of
 its own; sibling apps released separately are separate ones. The first worker opens that delivery; a request for another
@@ -54,7 +54,7 @@ Say released only when it is, and park only a stage that is BLOCKED (spec-gated-
 the next one started. With several open, one line each, starting with its name: `owner/repo#12 released: 1.4.0`.
 Stopping or deleting workers does not end it. Giving a worker new work with message_thread or wake_thread needs
 `delivers` too when that work belongs to another delivery than its last, or its delivery has ended: same rule, same
-exceptions, and a repair goes first. Without it Reframe takes the message as part of the old delivery. A closing word
+exceptions, and a repair goes first. A closing word
 goes with message_thread and `expect_report: false`.
 
 Reframe reads the quota at that moment, picks the provider and its top regular model, puts
@@ -68,7 +68,7 @@ the thread's row. What it applies:
 - There is no minimum: a provider is out only while one of its windows is used up.
 - OpenAI is kept for the auditor and is taken only when both others are used up.
 - At most three of your workers work at the same time. One that has stopped and waits for
-  your review does not count.
+  your review does not count; one that waits with `monitor` does.
 - Without a readable quota it guesses nothing: call again, or name a provider with a reason.
 
 **Name a provider only for an exception**, with `reason`:
@@ -84,9 +84,6 @@ Never reword a request to get past a refusal. If both refuse, tell the owner.
 
 `open_thread` is for the rest and needs its own `reason`: `owner`, `service` or `reviewer`.
 
-Without the tool (an older Reframe), read the quota (subscription-quota skill), apply the rules
-above, write one line with the provider and the figures, and call `open_thread`.
-
 ## The brief
 
 It knows nothing of your conversation. Reframe adds who opened it, that it opens nothing and
@@ -98,7 +95,8 @@ that it reports with message_thread. You write:
 - **Known already:** the decisions, facts and dead ends you have, with file and line. This
   saves more than any effort setting.
 - **Not to touch:** paths, other repositories, credentials, live state.
-- **Rules:** the gates its commands need, where builds run, whether it may commit and push.
+- **Rules:** the gates its commands need, where builds run, whether it may commit and push. To wait
+  for CI or a gate job it calls Reframe's `monitor` once and ends its turn, instead of polling or guessing a time.
 - **Scratch:** one exact folder.
 - **Only its task:** it fixes what the task names. Any other fault it comes across it leaves alone and reports: file,
   line, how it fails. A fault in the code it writes for the task is part of the task.
@@ -111,7 +109,8 @@ and needs a skill, check that it is in that folder first (reframe-threads, "Shar
 
 ## While it works
 
-Do independent work or end your turn; the report arrives as a message. Don't poll. Steer it
+Do independent work or end your turn; the report arrives as a message. Don't poll. A worker that
+waits with `monitor` is shown as waiting; you are not told that it stopped. Steer it
 with message_thread, in one message with everything you have. If a message changes the
 task, say what is replaced, and give `delivers` when it now works for another delivery.
 
