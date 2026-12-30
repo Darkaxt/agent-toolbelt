@@ -18,7 +18,7 @@
   stage planned: fix it now, or save a task with a date (`schedule_task`) that does it and link it in the issue.
   The auditor blocks a deployment while an older finding has neither. That stage is not complete and does not ship while one is
   open, and none is put off a second time unless the owner's own words say so. A repair released before it doesn't wait
-  for them. Tell him each deferred blocker in plain words when you defer it, and again when it is fixed.
+  for them, also when a task's date has passed: that finding then goes first after the repair. Tell him each deferred blocker in plain words when you defer it, and again when it is fixed.
 - A fix that is already written is never left out to save an audit round.
 - Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
   bug fixed. A pre-existing should may be postponed as above, a pre-existing blocker

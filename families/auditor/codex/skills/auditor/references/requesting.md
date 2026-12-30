@@ -49,7 +49,7 @@ The brief stands on its own (reframe-threads template) and carries:
 - For a deployment audit, name the checks that wait for the build, and run them before you tell the
   owner the work is complete. A source fix they cause goes back as a follow-up round.
 - Only a partial release the owner asked for in his own words may leave places out, and only when the brief, the release notes and the message to the owner
-  all name them. Each is a criterion in the next stage's issue before you ship.
+  all name them. Each is a criterion in the next stage's issue before you request the audit.
 
 ## Decide with request_audit
 

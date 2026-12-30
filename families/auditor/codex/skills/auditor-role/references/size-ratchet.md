@@ -1,8 +1,8 @@
 # Size ratchet
 
 Large files cost every later change: each agent that edits them reads all of them.
-Debt may not grow, existing debt shrinks on a budget, and no deployment waits for
-an unrelated split.
+Debt may not grow, existing debt shrinks on a budget, and no repair waits for an
+unrelated split.
 
 **The report.** request_audit with `repo_dir` (Reframe 0.11.0-claudegpt.228 and
 later) adds a size report to the brief, measured at the audited head (and base)
@@ -47,6 +47,6 @@ there is no ratchet verdict, only hotspots.
 
 **Existing debt.** Hotspots are oversize files ranked by bytes × commits in the last
 90 days. The auditor files or updates one `audit:maintenance` issue per hotspot,
-for the top three at most, inside its five maintenance findings. They never block.
-The manager splits them in its consolidation work, starting with the hottest, and
-always when a change already has to edit that file heavily.
+for the top three at most, inside its five maintenance findings. They never block
+when new; after that they are postponed findings like any other. The manager splits them
+with the next stage, hottest first, or closes them with evidence, and splits one always when a change already has to edit that file heavily.

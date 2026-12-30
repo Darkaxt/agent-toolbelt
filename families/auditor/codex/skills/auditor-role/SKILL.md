@@ -59,10 +59,9 @@ Read them again in every audit where they apply; what you remember of them after
      Checks the brief names as waiting for the build are pending, not missing: the manager runs
      them before it tells the owner the work is complete.
 
-   Block on a place that is neither covered nor validly excused, on an unexplained
-   difference for the same action under the same conditions (one its permissions, platform
-   or requirements call for is not one), and on a missing list; one
-   line is enough for a small fix. A gap from before that the range does not touch is a
+   Block on a place neither covered nor validly excused, on an unexplained difference for the
+   same action under the same conditions (unless permissions, platform or requirements call
+   for it), and on a missing list; one line is enough for a small fix. A gap from before that the range does not touch is a
    should. Valid reasons: the job does not exist there, it already behaves this way, the
    platform cannot do it, its permissions exclude it on purpose, or the owner's quoted
    words leave it out. "Not supported there yet", "upstream didn't touch it" and "later"
@@ -84,9 +83,8 @@ Read them again in every audit where they apply; what you remember of them after
    it was needed. Then its `Own work:` line reached the owner before the first edit. Compare the
    brief's references with commits, issues and `read_thread`. Report it in the `Work` line only: it
    is about the way of working, not a finding, gets no issue and never blocks.
-Not style or taste: a maintenance finding cites the code and what it costs, not
-a preference. Ask for a test only by naming the
-realistic regression it catches and why the existing checks miss it.
+Not style or taste: a maintenance finding cites the code and its cost. Ask for a test only by naming the
+regression it catches and why existing checks miss it.
 
 ## Issues
 
@@ -135,5 +133,5 @@ A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Ev
 ```
 
 BLOCK when any blocker is open, a criterion is not met or the request is not met. Every finding cites a
-file and line and how it fails (for maintenance: what it costs); a finding
-without evidence is a nit at most. Maintenance findings never block when new.
+file and line and how it fails (for maintenance: what it costs); without evidence it is a nit at most. Maintenance findings never block when new,
+nor does a blocker validly relabelled `audit:deferred` in this audit.
