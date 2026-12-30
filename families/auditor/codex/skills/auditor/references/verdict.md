@@ -8,18 +8,21 @@
   blocker, decide whether it blocks this release or is deferred. Defer only one that
   this change does not introduce or make worse and that breaks no criterion of the stage or
   fix being shipped: a stage ships whole, and "it holds back the release" is no reason. To defer, relabel the issue
-  `audit:deferred` (it stays open; create the label if missing) and comment why and which later release fixes
-  it. The open issue is the tracker: it is fixed in that release, and the next
-  audit's brief lists it. That release comes before any new stage or feature starts. Never defer a regression this change introduces, data
-  loss or a security hole.
+  `audit:deferred` (it stays open; create the label if missing) and comment why. Never defer a regression
+  this change introduces, and never data loss or a security hole, old or new.
+- **A deferral lasts one release.** The owner, 2026-12-30: "Where did the block or deferred findings ended up?" Some
+  had been open for two weeks and 25 to 37 releases. The very next release fixes every deferred finding, before any new stage or
+  feature starts; it is not deferred again, and an open one from an earlier release blocks. Only the owner's own words
+  extend it. Tell him each deferred finding in plain words when you defer it, and again when it is fixed.
+- A fix that is already written is never left out to save an audit round.
 - Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
-  bug fixed. A pre-existing one may ship in the next release, but it is fixed, not
-  just reported. Nits are your call.
+  bug fixed. A pre-existing should may ship in the next release, a pre-existing blocker
+  only when deferred as above. Nits are your call.
 - **The first audit closes the release's scope.** (The owner, 2026-12-30, about seven finished features held for 21 hours
   through five rounds: "without any release in 12 hours... I don't even know what is it working on".) Later rounds
-  hold only fixes for it. A blocker the range neither introduces nor makes worse, found in code around it, goes to the
-  release right after under its issue, before any new work. When one change of several keeps blocking, take it out
-  and ship the others, each whole.
+  hold only fixes for it. A blocker found in code around it is fixed in it too, unless it may be deferred as above.
+  When one independent change of several keeps blocking, take it out and ship the others, each whole; never a part of
+  a stage.
 - **After the second blocked round** tell the owner at once, in plain words: what he gets, what holds it, and what you
   change to get it out. Repeat it at every further block.
 - Maintenance issues do not hold the release. Address them in a later one: batch

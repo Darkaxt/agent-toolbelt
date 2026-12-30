@@ -7,8 +7,8 @@ Read this before you start a stage or hand out work while one is open, mark a st
 The owner, 2026-12-30, about streamed videos being built while the torrent downloads were still broken: "What
 part of this is staged deployment?!"
 
-- **One ACTIVE stage per project,** not per plan, milestone, branch, worker or thread. Only a component with its own
-  service thread, its own releases and its own auditor counts by itself; one that waits for the same auditor does not.
+- **One ACTIVE stage per project,** not per plan, milestone, branch, worker or thread. Only a component that
+  another manager audits and releases counts by itself.
 - **The next stage starts when this one is delivered:** its criteria verified and, when it ships,
   released under the auditor skill's deployment rules, which also cover a waived or deferred audit.
   "Written, waiting for its test run" or "blocked by an audit finding" is not delivered. Until then nothing of a later stage
