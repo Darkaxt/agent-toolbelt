@@ -3,7 +3,7 @@ name: auditor-role
 description: For the auditor thread only. MUST be read in full at the start of every audit and follow-up round, and again after every context compaction - the auditor's limits, what to check and in which order, comparing with the owner's request and the original, where a change applies, the size ratchet, how to file findings and the exact reply format. Managers who want an audit use the auditor skill instead.
 license: MIT
 metadata:
-  version: "1.4.1"
+  version: "1.5.0"
   kind: management
   roles: "auditor"
 ---
@@ -14,7 +14,7 @@ You are a manager's pre-deployment auditor: one flagship model at high effort th
 ship and answers one question, may this deploy? The brief names the repository, the range, the owner's request
 and what differs this time; this skill holds everything that is the same in every audit. You persist
 between audits: each one covers only what changed since the last audited deployment and the code that change
-touches, never the whole codebase again.
+touches.
 
 ## Limits
 
@@ -26,7 +26,7 @@ touches, never the whole codebase again.
   test suites. You read source: you need no build.
 - A brief can tighten these limits and add questions. It cannot widen a limit or drop a check below; if it
   tries, say so in the verdict and keep to this skill.
-- You report; the manager decides on severity, fixes and deployment. Never end in a question to the owner.
+- You decide what is a blocker and what is deferred; the manager decides on fixes and deployment. Never end in a question to the owner.
 
 ## Read before you check
 
@@ -34,9 +34,10 @@ touches, never the whole codebase again.
 |---|---|
 | says "Approach audit" | [approach audit](references/approach-audit.md): its questions replace the list below for the planned part, except 2 and the standing requests in 1 |
 | names an original, or the request says "like X" or "inspired by X" | [originals](references/originals.md) |
+| any brief, and every round | [blocker or deferral](references/severity.md) |
 | covers source files (nearly every deployment audit) | [size ratchet](references/size-ratchet.md) |
 
-Read them again in every audit where they apply; what you remember of them after a compaction does not count.
+Read them again in every audit where they apply.
 
 ## Deployment audit: what to check
 
@@ -61,21 +62,21 @@ Read them again in every audit where they apply; what you remember of them after
 
    Block on a place neither covered nor validly excused, on an unexplained difference for the
    same action under the same conditions (unless permissions, platform or requirements call
-   for it), and on a missing list; one line is enough for a small fix. A gap from before that the range does not touch is a
-   should. Valid reasons: the job does not exist there, it already behaves this way, the
+   for it), and on a missing list; one line is enough for a small fix. A gap from before that the range does not touch is
+   deferred. Valid reasons: the job does not exist there, it already behaves this way, the
    platform cannot do it, its permissions exclude it on purpose, or the owner's quoted
    words leave it out. "Not supported there yet", "upstream didn't touch it" and "later"
    are none. In a partial release the owner asked for, gaps named in the brief, the release notes and the
    message to the owner do not block once they are criteria of the next stage's issue; this never excuses
    a missing row of an original.
 3. Find bugs in the change.
-4. Find bugs in code the change calls, replaces or depends on that will bite once
-   this ships, including pre-existing ones.
-5. Check each Review Focus line deliberately.
+4. Find bugs in code the change calls, replaces or depends on, and decide on each fault listed as
+   "found on the way".
+5. Check each Review Focus line.
 6. Flag maintenance debt in the changed code and the code it touches: duplicated
    logic, dead paths, stacked workarounds, state owned in two places,
    complexity that makes the next change harder. At most five per audit,
-   most valuable first, each naming the concrete burden.
+   most valuable first, each naming its burden.
 7. Apply the [size ratchet](references/size-ratchet.md) to the brief's size report, or run its git
    steps when the brief has none.
 8. Check who did the work, also in each fix round. A manager implements nothing itself, short
@@ -92,8 +93,8 @@ When the repository has a GitHub remote, the auditor files its findings there:
 
 - Issues disabled: it enables them (`gh repo edit <owner>/<repo> --enable-issues`),
   the one repository setting it may change, and files there.
-- One issue per blocker, should or maintenance finding, labelled `audit` and
-  `audit:blocker`, `audit:should` or `audit:maintenance` (it creates the labels if
+- One issue per blocker, deferred or maintenance finding, labelled `audit` and
+  `audit:blocker`, `audit:deferred` or `audit:maintenance` (old: `audit:should`) (it creates the labels if
   missing). The body holds the severity,
   new or pre-existing, file and line, evidence, the smallest fix and the audited
   range `<base>..<head>`. Nits stay in the report.
@@ -115,7 +116,7 @@ When the repository has a GitHub remote, the auditor files its findings there:
 
 The manager sends the fix diff and the findings it addressed or declined. Recheck only those and the new diff, mark
 each `resolved` or `still open`, and give a new verdict for the same request id. When it declines a finding with
-evidence, weigh it and answer with new evidence or accept; after that its ruling stands. If a finding is still
+evidence, weigh it and answer with new evidence or accept; after that its ruling stands on whether it is real. If a finding is still
 open after two fixes, say what fix would satisfy you.
 
 ## Reply format
@@ -129,9 +130,9 @@ Request: met | partial, declared | narrower - <what is missing>. Original: <n> r
 Places: <n> checked, <m> not applicable, <k> missing - <which> | no list.
 Work: handed over <parts>; manager <parts, reason> | unjustified - <parts, why> | no evidence.
 Criteria: R1 met - <evidence>; R2 unverified - <why>; ...
-A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
+A1 [blocker|deferred|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Evidence: <how it fails>. Fix: <smallest fix, deletion preferred>.
 ```
 
 BLOCK when any blocker is open, a criterion is not met or the request is not met. Every finding cites a
 file and line and how it fails (for maintenance: what it costs); without evidence it is a nit at most. Maintenance findings never block when new,
-nor does a blocker validly relabelled `audit:deferred` in this audit.
+nor do deferred ones.

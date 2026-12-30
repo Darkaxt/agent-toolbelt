@@ -44,6 +44,9 @@ wiring, audit findings, bulk reading and tracing, reproductions, searches of mor
 - Three workers busy: do your own work above, or end your turn. A full house is no reason to start a
   part yourself.
 
+Faults outside a part's task, whoever finds them, go into the audit brief unfixed and unjudged (auditor skill, "Found on
+the way"); the auditor decides what blocks and what waits for the next stage.
+
 A short fix found while checking goes back to whoever wrote the part, in one message with the rest of
 your findings.
 

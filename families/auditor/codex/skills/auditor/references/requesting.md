@@ -30,6 +30,10 @@ The brief stands on its own (reframe-threads template) and carries:
   `repo_dir`), so the auditor rechecks those instead of re-auditing old code. In
   a project without GitHub, list the open findings from your ledger instead. For each one
   this range doesn't fix, name the stage issue or dated task that has it; one without blocks.
+- **Found on the way:** every possible fault a worker, service thread, test or you came across and that is not fixed, with
+  who found it, file and line and how it fails; also each fix in the range that no request, criterion or finding asked for.
+  Don't leave one out, grade it or start on it: the auditor decides. "None" when there are none. Later ones go in
+  the next round's message.
 - **Out of scope:** what this deployment deliberately does not change.
 - **Scratch:** the exact folder for a throwaway reproduction, and any limit tighter than those in the
   auditor-role skill.
