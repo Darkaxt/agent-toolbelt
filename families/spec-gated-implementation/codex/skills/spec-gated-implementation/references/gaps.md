@@ -19,9 +19,11 @@ part of this is staged deployment?!"
   blocker of that stage deferred. A stage too big to deliver at once is planned as smaller stages, each complete and
   usable by itself, before it starts, not cut up when it takes long. Repairs of delivered work ship on their own.
   A partial release needs the user's own words.
-- **Broken delivered work comes first.** Before a stage starts, look at the open bugs and `audit:blocker` and
-  `audit:deferred` issues of everything already delivered. A confirmed defect the user can meet in normal use is
+- **Broken delivered work comes first.** Before a stage starts, look at the open bugs and `audit:blocker`
+  issues of everything already delivered. A confirmed defect the user can meet in normal use is
   fixed and released first, and reopens its stage when it breaks a criterion of it. The user can order it otherwise.
+- **Postponed findings go with the next stage.** Its issue lists every open `audit:deferred` finding of the product as
+  a criterion before its first edit; they are built, checked and shipped with it.
 - **A free worker place** goes to whatever delivers the current stage sooner: its remaining parts, tests that can
   already run, reproductions, checks of a delivery. If there is nothing, it stays free.
 - **Parking** a BLOCKED stage (below) is the only way to the next one without delivering. Waiting for a worker, a

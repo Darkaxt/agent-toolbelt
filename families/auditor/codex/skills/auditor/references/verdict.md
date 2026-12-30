@@ -10,10 +10,11 @@
   fix being shipped: a stage ships whole, and "it holds back the release" is no reason. To defer, relabel the issue
   `audit:deferred` (it stays open; create the label if missing) and comment why. Never defer a regression
   this change introduces, and never data loss or a security hole, old or new.
-- **A deferral lasts one release.** The owner, 2026-12-30: "Where did the block or deferred findings ended up?" Some
-  had been open for two weeks and 25 to 37 releases. The very next release fixes every deferred finding, before any new stage or
-  feature starts; it is not deferred again, and an open one from an earlier release blocks. Only the owner's own words
-  extend it. Tell him each deferred finding in plain words when you defer it, and again when it is fixed.
+- **Deferred findings are implemented with the next stage.** The owner, 2026-12-30: "the rule of thumb is that
+  posponed findings should be implemented with the next stage" (some had been open for two weeks and 25 to 37
+  releases). When you defer one, add it as a checkbox to the issue of the product's next stage; without a planned stage
+  it goes into the next release. That stage is not complete and does not ship while one is open, and none is deferred
+  a second time unless the owner's own words say so. A repair released in between doesn't wait for them. Tell him each deferred finding in plain words when you defer it, and again when it is fixed.
 - A fix that is already written is never left out to save an audit round.
 - Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
   bug fixed. A pre-existing should may ship in the next release, a pre-existing blocker
