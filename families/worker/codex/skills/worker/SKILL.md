@@ -108,7 +108,7 @@ task, say what is replaced.
 3. Other faults it reports are claims too. Don't start on them, order them fixed or tell the owner they hold the
    release: they go unjudged into the audit brief ("Found on the way"), and the auditor decides between blocker and
    deferral. The owner, 2026-12-30: "workers shouldn't have the power to misslead the manager". Extra fixes in the
-   delivery: take them out when they are separate, otherwise name them in the brief.
+   delivery: move separate ones to a branch until the auditor has decided, name the others in the brief.
 4. Send all corrections together, numbered, each with how it fails.
 
 **Effort and retries are your call**, as projects differ, and the project's own instructions go

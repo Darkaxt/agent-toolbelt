@@ -30,7 +30,7 @@ thread at the top level of Reframe's sidebar. A thread listed under another one 
 none, also when the owner opened it (Reframe 0.11.0-claudegpt.263 on): service
 threads, workers and reviewers never deploy or run this skill: they hand the verified change
 to their manager, with the specification, acceptance criteria, stage issues and check
-results the brief needs, and the manager audits and deploys it. request_audit
+results the brief needs, and every other fault they came across, unfixed, and the manager audits and deploys it. request_audit
 refuses any other thread and names its manager.
 
 ## When

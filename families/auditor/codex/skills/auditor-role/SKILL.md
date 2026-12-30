@@ -62,8 +62,8 @@ Read them again in every audit where they apply.
 
    Block on a place neither covered nor validly excused, on an unexplained difference for the
    same action under the same conditions (unless permissions, platform or requirements call
-   for it), and on a missing list; one line is enough for a small fix. A gap from before that the range does not touch is a
-   should. Valid reasons: the job does not exist there, it already behaves this way, the
+   for it), and on a missing list; one line is enough for a small fix. A gap from before that the range does not touch is
+   deferred. Valid reasons: the job does not exist there, it already behaves this way, the
    platform cannot do it, its permissions exclude it on purpose, or the owner's quoted
    words leave it out. "Not supported there yet", "upstream didn't touch it" and "later"
    are none. In a partial release the owner asked for, gaps named in the brief, the release notes and the

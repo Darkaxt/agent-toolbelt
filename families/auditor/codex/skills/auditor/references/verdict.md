@@ -70,7 +70,7 @@
 - Record one line in the release notes or ledger: `Audited by <model> at <sha>:
   AUTHORIZE (<n> findings fixed, <m> declined)`, or `OVERRULED A3, A5` instead of
   `AUTHORIZE` when you deployed over remaining blockers, and `deferred #n` for each
-  blocker you deferred.
+  finding the auditor deferred.
 - The auditor thread is persistent: do not delete it. Keep the lessons (a recurring
   bug class is worth a project note) and clean the audit's scratch, the brief file
   included.
