@@ -9,10 +9,16 @@ part of this is staged deployment?!"
 
 - **One ACTIVE stage per project,** not per plan, milestone, branch, worker or thread. Only a component with its own
   service thread and its own releases counts by itself.
-- **The next stage starts when this one is delivered:** its criteria verified and, when it ships, audited and released.
-  "Written, waiting for its test run" or "blocked by the audit" is not delivered. Until then nothing of a later stage
+- **The next stage starts when this one is delivered:** its criteria verified and, when it ships,
+  released under the auditor skill's deployment rules, which also cover a waived or deferred audit.
+  "Written, waiting for its test run" or "blocked by an audit finding" is not delivered. Until then nothing of a later stage
   is coded, tested, tried out or handed to anyone, also not in a separate branch or in different files.
   Specifying and planning later stages is allowed when the current one does not wait for you.
+- **A stage ships once and whole.** The owner, 2026-12-30: "spliting multiple stages in pieces and have every single one
+  of the corrupted is not what I asked for". No release carries a part of a stage, and none goes out with a known
+  blocker of that stage deferred. A stage too big to deliver at once is planned as smaller stages, each complete and
+  usable by itself, before it starts, not cut up when it takes long. Repairs of delivered work ship on their own.
+  A partial release needs the user's own words.
 - **Broken delivered work comes first.** Before a stage starts, look at the open bugs and `audit:blocker` and
   `audit:deferred` issues of everything already delivered. A confirmed defect the user can meet in normal use is
   fixed and released first, and reopens its stage when it breaks a criterion of it. The user can order it otherwise.

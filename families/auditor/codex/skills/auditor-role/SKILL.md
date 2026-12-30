@@ -3,7 +3,7 @@ name: auditor-role
 description: For the auditor thread only. MUST be read in full at the start of every audit and follow-up round, and again after every context compaction - the auditor's limits, what to check and in which order, comparing with the owner's request and the original, where a change applies, the size ratchet, how to file findings and the exact reply format. Managers who want an audit use the auditor skill instead.
 license: MIT
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
   kind: management
   roles: "auditor"
 ---
@@ -66,7 +66,7 @@ Read them again in every audit where they apply; what you remember of them after
    should. Valid reasons: the job does not exist there, it already behaves this way, the
    platform cannot do it, its permissions exclude it on purpose, or the owner's quoted
    words leave it out. "Not supported there yet", "upstream didn't touch it" and "later"
-   are none. In a partial release, gaps named in the brief, the release notes and the
+   are none. In a partial release the owner asked for, gaps named in the brief, the release notes and the
    message to the owner do not block and stay open as tracked deferrals; this never excuses
    a missing row of an original.
 3. Find bugs in the change.

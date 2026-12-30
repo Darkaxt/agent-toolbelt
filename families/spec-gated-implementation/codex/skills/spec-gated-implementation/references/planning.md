@@ -30,19 +30,25 @@ not from a summary of it:
    shortcut, menu entry and message a user can reach. Take them from its source and
    from the running program (each window, tab, menu and dialog, with pictures), not
    from memory. An engine or data layer without its pages is a part, not the feature.
-2. **Give every row a requirement**, or mark it left out. Layout, style and wording
-   follow our product; what the user can do and see does not shrink.
+2. **Give every row a requirement**, or mark it left out. Style and wording
+   follow our product; what the user can do and see does not shrink, **screen by screen**: what the
+   original shows or lets him operate at once on a screen is there at once on ours too. A function that
+   moved to a settings page, another tab or a command is a difference, and needs a reason like step 3's.
 3. **A row may be left out only when a better feature for the same job is already in
    place in our product.** The row names that feature and says why it is better. A plan
    to build one later, "nothing needs it", "rarely used" or effort is no reason. This
    holds for "inspired by" as much as for "migrate". Any other omission needs the
    user's own words, quoted in the row; a `Ruling:` cannot leave a row out.
-4. **Compare again at the end**, row by row and side by side with pictures of both, and
-   tell the user every row left out with its reason.
+4. **Compare again at the end**, row by row, and screen by screen with pictures of both at the
+   same size and in the same state. Look at the pictures yourself and write down every difference
+   per screen. Ticked rows and passed checks are not this comparison. (2026-12-30: 632 checks
+   passed and every row was ticked, while the first page had hardly changed.) Then show the user
+   the pairs, with every row left out and its reason, before you call it parity.
 
-A part may be released earlier when it is of use alone. Call it partial in the release
-notes and to the user, list the rows still missing, and keep the stage open. Do not
-offer to retire or switch off the original before every row is settled.
+Deliver it whole ([gaps](gaps.md), "A stage ships once and whole"); a partial release needs the
+user's own words. It is called partial in the release notes and to the user, lists the rows still
+missing, and the stage stays open. Do not offer to retire or switch off the original before every
+row and screen is settled.
 
 In every product, also one audited before, the auditor skill's approach audit checks the
 list and the plan before the pages and controls are written. A later change to the same

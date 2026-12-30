@@ -47,7 +47,7 @@ The brief stands on its own (reframe-threads template) and carries:
   served by a separate menu, page or pipeline is a gap.
 - For a deployment audit, name the checks that wait for the build, and run them before you tell the
   owner the work is complete. A source fix they cause goes back as a follow-up round.
-- A partial release may leave places out when the brief, the release notes and the message to the owner
+- Only a partial release the owner asked for in his own words may leave places out, and only when the brief, the release notes and the message to the owner
   all name them. They stay open as tracked deferrals.
 
 ## Decide with request_audit

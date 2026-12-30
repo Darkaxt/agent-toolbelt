@@ -5,9 +5,9 @@
 - Verify every finding against the code yourself, reproducing it when that is cheap.
   The auditor's confidence alone decides nothing.
 - **You set the severity.** The auditor's label is a proposal: for each confirmed
-  blocker, decide whether it blocks this release or is deferred. Defer one that
-  this change does not introduce or make worse, or whose fix would hold back a
-  release that is otherwise better for the user. To defer, relabel the issue
+  blocker, decide whether it blocks this release or is deferred. Defer only one that
+  this change does not introduce or make worse and that breaks no criterion of the stage or
+  fix being shipped: a stage ships whole, and "it holds back the release" is no reason. To defer, relabel the issue
   `audit:deferred` (it stays open; create the label if missing) and comment why and which later release fixes
   it. The open issue is the tracker: it is fixed in that release, and the next
   audit's brief lists it. That release comes before any new stage or feature starts. Never defer a regression this change introduces, data

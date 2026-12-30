@@ -18,13 +18,15 @@ record of status, called the **stage issue** below.
 - **Status:** open without a status label is not started, `stage:active` is the one
   ACTIVE stage, `stage:blocked` is BLOCKED, closed is verified complete. Set `stage:active`
   before the stage's first edit or brief. First list the repository's open `stage:active`
-  issues in all milestones, and the open bugs and audit blockers of delivered stages: any of
-  them comes first ([gaps](gaps.md), "One Stage At A Time"). Work on a stage without the label is a mistake to correct at once.
+  issues in all milestones, and the open bugs and audit blockers of delivered stages: [gaps](gaps.md),
+  "One Stage At A Time", says which of them come first. Work on a stage without the label is a mistake to correct at once.
 - **Current state:** keep a short `Current state` section at the top of the body and
   edit it in place: what is done, what remains, the next action. Update it at
   meaningful checkpoints and always before pausing or handing over.
 - **History goes in comments:** rulings, failures and their causes, source readiness,
   verification evidence. Tick a criterion only with its evidence in a comment.
+  A check with made-up data, devices or programs proves the logic, not the result: write "made-up only" beside it, run it
+  for real where you can, and tell the user what was never tried for real. Don't close the stage as complete before that.
 - **Bugs** found along the way get their own issue, linked to the stage issue when
   they affect it. One fixed at once within the stage needs only its commit.
 - **Closing:** only after the stage's reconciliation passes, with a comment naming the
