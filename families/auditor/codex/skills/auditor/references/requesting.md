@@ -28,7 +28,8 @@ The brief stands on its own (reframe-threads template) and carries:
   time, issue link), the commit of your first edit, and where the failed attempts or quota figures are.
 - **Still open:** Reframe appends the repository's open `audit` issues (pass
   `repo_dir`), so the auditor rechecks those instead of re-auditing old code. In
-  a project without GitHub, list the open findings from your ledger instead.
+  a project without GitHub, list the open findings from your ledger instead. For each one
+  this range doesn't fix, name the stage issue or dated task that has it; one without blocks.
 - **Out of scope:** what this deployment deliberately does not change.
 - **Scratch:** the exact folder for a throwaway reproduction, and any limit tighter than those in the
   auditor-role skill.
@@ -48,7 +49,7 @@ The brief stands on its own (reframe-threads template) and carries:
 - For a deployment audit, name the checks that wait for the build, and run them before you tell the
   owner the work is complete. A source fix they cause goes back as a follow-up round.
 - Only a partial release the owner asked for in his own words may leave places out, and only when the brief, the release notes and the message to the owner
-  all name them. They stay open as tracked deferrals.
+  all name them. Each is a criterion in the next stage's issue before you ship.
 
 ## Decide with request_audit
 
