@@ -85,6 +85,8 @@ that it reports with message_thread. You write:
 - **Not to touch:** paths, other repositories, credentials, live state.
 - **Rules:** the gates its commands need, where builds run, whether it may commit and push.
 - **Scratch:** one exact folder.
+- **Only its task:** it fixes what the task names. Any other fault it comes across it leaves alone and reports: file,
+  line, how it fails. A fault in the code it writes for the task is part of the task.
 - **Report:** the result and where it is, the evidence (commands, output, file and line), each
   decision it took, every temporary file, branch, worktree or gate ticket, and what
   surprised it.
@@ -103,7 +105,11 @@ task, say what is replaced.
 1. Look at the result itself: the diff, the files, the test or CI output. The report is a
    claim; a worker's confidence, or "not installed", decides nothing.
 2. Compare it with every acceptance criterion, then with what you know and the brief left out.
-3. Send all corrections together, numbered, each with how it fails.
+3. Other faults it reports are claims too. Don't start on them, order them fixed or tell the owner they hold the
+   release: they go unjudged into the audit brief ("Found on the way"), and the auditor decides between blocker and
+   deferral. The owner, 2026-12-30: "workers shouldn't have the power to misslead the manager". Extra fixes in the
+   delivery: take them out when they are separate, otherwise name them in the brief.
+4. Send all corrections together, numbered, each with how it fails.
 
 **Effort and retries are your call**, as projects differ, and the project's own instructions go
 first. Reframe neither changes nor counts them. The default ladder: start at `low`; when a result

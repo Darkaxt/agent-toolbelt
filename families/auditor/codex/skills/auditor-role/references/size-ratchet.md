@@ -40,8 +40,7 @@ header) and binary assets. Test files are reported but never ratcheted.
 
 A split is not growth: a file the range creates is exempt when a file in the same
 range shrank by at least as many bytes (with `--find-renames` for moves). The
-auditor proposes the blocker; the manager rules on it like any other (it may
-defer one, with a reason). The usual fix is to split the file in the same
+auditor decides whether it holds the release; a small overrun is deferred to the next stage. The usual fix is to split the file in the same
 deployment, while the change is fresh. With no base (a project's first audit)
 there is no ratchet verdict, only hotspots.
 
