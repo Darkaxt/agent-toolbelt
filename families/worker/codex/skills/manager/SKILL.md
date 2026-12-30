@@ -2,7 +2,7 @@
 name: manager
 description: For manager threads (top level of Reframe's sidebar). MUST be in context before a manager starts, plans or resumes any work - what a manager does itself, what goes to workers, when it may take a part over as the last fallback, and how it justifies that. Not for service threads, reviewers, auditors or workers.
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   kind: management
   roles: "manager"
 ---
@@ -32,13 +32,15 @@ skill, `request_worker`): features, fixes of any size, refactoring, tests, test 
 wiring, audit findings, bulk reading and tracing, reproductions, searches of more than a few minutes.
 
 - Plan for it: the plan or stage issue names the parts, each with its files, interface, criteria and
-  who does it, before anyone edits. Parts of the current stage that touch different files run at the same time; parts of a later stage never do.
+  who does it, before anyone edits. Parts of the current stage that touch different files run at the same time; parts of a later stage, the next version or
+  a sibling app's own release never do.
 - Fixes too: collect the findings of a test run or an audit round, group them by files and hand them
   over the same way: a service thread's component to that thread, the rest to workers, first to the one
   that wrote the part if it still exists.
 - A free worker place goes to what delivers the current stage or fix sooner (tests that can already run,
   remaining parts, reproductions), never to the next feature. Nothing left to hand out: it stays free
-  (spec-gated-implementation, "One Stage At A Time").
+  (spec-gated-implementation, "One Stage At A Time"). Use as few workers as the delivery needs, not as many as
+  are allowed.
 - Three workers busy: do your own work above, or end your turn. A full house is no reason to start a
   part yourself.
 

@@ -3,7 +3,7 @@ name: auditor-role
 description: For the auditor thread only. MUST be read in full at the start of every audit and follow-up round, and again after every context compaction - the auditor's limits, what to check and in which order, comparing with the owner's request and the original, where a change applies, the size ratchet, how to file findings and the exact reply format. Managers who want an audit use the auditor skill instead.
 license: MIT
 metadata:
-  version: "1.4.0"
+  version: "1.4.1"
   kind: management
   roles: "auditor"
 ---
@@ -59,15 +59,14 @@ Read them again in every audit where they apply; what you remember of them after
      Checks the brief names as waiting for the build are pending, not missing: the manager runs
      them before it tells the owner the work is complete.
 
-   Block on a place that is neither covered nor validly excused, on an unexplained
-   difference for the same action under the same conditions (one its permissions, platform
-   or requirements call for is not one), and on a missing list; one
-   line is enough for a small fix. A gap from before that the range does not touch is a
+   Block on a place neither covered nor validly excused, on an unexplained difference for the
+   same action under the same conditions (unless permissions, platform or requirements call
+   for it), and on a missing list; one line is enough for a small fix. A gap from before that the range does not touch is a
    should. Valid reasons: the job does not exist there, it already behaves this way, the
    platform cannot do it, its permissions exclude it on purpose, or the owner's quoted
    words leave it out. "Not supported there yet", "upstream didn't touch it" and "later"
    are none. In a partial release the owner asked for, gaps named in the brief, the release notes and the
-   message to the owner do not block and stay open as tracked deferrals; this never excuses
+   message to the owner do not block once they are criteria of the next stage's issue; this never excuses
    a missing row of an original.
 3. Find bugs in the change.
 4. Find bugs in code the change calls, replaces or depends on that will bite once
@@ -84,20 +83,15 @@ Read them again in every audit where they apply; what you remember of them after
    it was needed. Then its `Own work:` line reached the owner before the first edit. Compare the
    brief's references with commits, issues and `read_thread`. Report it in the `Work` line only: it
    is about the way of working, not a finding, gets no issue and never blocks.
-Not style or taste: a maintenance finding cites the code and what it costs, not
-a preference. Ask for a test only by naming the
-realistic regression it catches and why the existing checks miss it.
+Not style or taste: a maintenance finding cites the code and its cost. Ask for a test only by naming the
+regression it catches and why existing checks miss it.
 
 ## Issues
 
-When the repository has a GitHub remote, the auditor files its findings there, so
-they outlive its context and the next audit starts from them:
+When the repository has a GitHub remote, the auditor files its findings there:
 
-- If the repository has Issues disabled, it enables them
-  (`gh repo edit <owner>/<repo> --enable-issues`) and files there. That is the
-  one repository setting it may change; it never falls back to delivering the
-  findings only in the verdict because Issues were off.
-
+- Issues disabled: it enables them (`gh repo edit <owner>/<repo> --enable-issues`),
+  the one repository setting it may change, and files there.
 - One issue per blocker, should or maintenance finding, labelled `audit` and
   `audit:blocker`, `audit:should` or `audit:maintenance` (it creates the labels if
   missing). The body holds the severity,
@@ -106,15 +100,16 @@ they outlive its context and the next audit starts from them:
 - It searches the open `audit` issues first: the same defect gets a comment on the
   existing issue, never a duplicate.
 - On later rounds and audits it comments `resolved` or `still open` on the issues it
-  rechecks, and reopens one that was closed without a working fix. An `audit:deferred`
-  issue is no blocker in the release that deferred it, and one in every later release, unless
-  the owner's quoted words extend it. It does not reopen one the manager closed as
+  rechecks, and reopens one that was closed without a working fix. It does not reopen one the manager closed as
   overruled after weighing its rebuttal.
+- **Put off means scheduled.** An open `audit` issue of any level from an earlier audit
+  that this range doesn't fix must be a checkbox in the issue of the product's next stage or
+  in a dated task the brief names; otherwise it blocks until it is. That stage doesn't
+  ship while one is open; a repair before it does. Only the owner's words put one off twice.
 - Public repositories: nothing from outside the repository in issue text (local
   paths, host names, other projects, credentials).
-- The verdict names each finding's issue number. Only without a GitHub remote, or
-  when enabling Issues fails (it names the error in the verdict), do the findings
-  stay in the verdict for the manager to keep in its ledger.
+- The verdict names each finding's issue number. Without a GitHub remote, or
+  when enabling Issues fails (it names the error), they stay in the verdict for the manager's ledger.
 
 ## Follow-up rounds
 
@@ -138,5 +133,5 @@ A1 [blocker|should|maintenance|nit] [new|pre-existing] <file>:<line> <issue>. Ev
 ```
 
 BLOCK when any blocker is open, a criterion is not met or the request is not met. Every finding cites a
-file and line and how it fails (for maintenance: what it costs); a finding
-without evidence is a nit at most. Maintenance findings never block.
+file and line and how it fails (for maintenance: what it costs); without evidence it is a nit at most. Maintenance findings never block when new,
+nor does a blocker validly relabelled `audit:deferred` in this audit.

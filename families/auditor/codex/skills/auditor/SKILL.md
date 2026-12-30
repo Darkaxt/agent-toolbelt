@@ -5,7 +5,7 @@ license: MIT
 metadata:
   kind: management
   roles: "manager"
-  version: "0.15.0"
+  version: "0.15.1"
   compatibility: Needs Reframe 0.11.0-claudegpt.225+ (request_audit) or, before it, Python 3.11+ for the fallback script; LLM Coordinator usage quota.
 ---
 
@@ -85,7 +85,7 @@ wastes a build every time the audit blocks (owner, 2026-12-20).
 ## No deployment without a verdict
 
 - Deploy only on AUTHORIZE for the exact commit audited. The only exceptions: every remaining blocker is one
-  you overruled with recorded evidence or deferred under its issue, `request_audit` answered `defer` or
+  you overruled with recorded evidence or deferred and scheduled (verdict reference), `request_audit` answered `defer` or
   `pending`, or the owner waived this one deployment.
 - A later change to what ships goes back to the auditor as a follow-up round first.
 - Settle everywhere the change applies before the audit (spec-gated-implementation, "Everywhere It

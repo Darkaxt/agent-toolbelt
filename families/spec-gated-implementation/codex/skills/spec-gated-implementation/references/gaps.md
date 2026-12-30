@@ -19,9 +19,18 @@ part of this is staged deployment?!"
   blocker of that stage deferred. A stage too big to deliver at once is planned as smaller stages, each complete and
   usable by itself, before it starts, not cut up when it takes long. Repairs of delivered work ship on their own.
   A partial release needs the user's own words.
-- **Broken delivered work comes first.** Before a stage starts, look at the open bugs and `audit:blocker` and
-  `audit:deferred` issues of everything already delivered. A confirmed defect the user can meet in normal use is
+- **Broken delivered work comes first.** Before a stage starts, look at the open bugs and `audit:blocker`
+  issues of everything already delivered. A confirmed defect the user can meet in normal use is
   fixed and released first, and reopens its stage when it breaks a criterion of it. The user can order it otherwise.
+- **Postponed findings go with the next stage.** Its issue lists every open audit finding of the product, of any
+  level, as a criterion before its first edit (related small ones together); they are built, checked and shipped with it.
+- **One version at a time.** The owner, 2026-12-30: "Why are you implementing several versions at the same time" and
+  "Claude is prioritizing burning tokens over the actual work" (three apps in progress, and one app's next version begun
+  because workers were free). The next version of an app starts after the current one is released; a repair of what is released is not a version here and ships at once. Apps that get
+  the same change and are released separately go one after the other: build, audit and release the first, then the next, with
+  everything its audit found already fixed there. Until then each app still to come is a criterion in the next
+  stage's issue and is named in the brief, the release notes and the message to the owner, as for a partial release
+  (his words above ask for this order). The delivery in progress has the one `stage:active` label.
 - **A free worker place** goes to whatever delivers the current stage sooner: its remaining parts, tests that can
   already run, reproductions, checks of a delivery. If there is nothing, it stays free.
 - **Parking** a BLOCKED stage (below) is the only way to the next one without delivering. Waiting for a worker, a

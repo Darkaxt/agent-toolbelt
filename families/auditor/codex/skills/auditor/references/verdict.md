@@ -10,14 +10,19 @@
   fix being shipped: a stage ships whole, and "it holds back the release" is no reason. To defer, relabel the issue
   `audit:deferred` (it stays open; create the label if missing) and comment why. Never defer a regression
   this change introduces, and never data loss or a security hole, old or new.
-- **A deferral lasts one release.** The owner, 2026-12-30: "Where did the block or deferred findings ended up?" Some
-  had been open for two weeks and 25 to 37 releases. The very next release fixes every deferred finding, before any new stage or
-  feature starts; it is not deferred again, and an open one from an earlier release blocks. Only the owner's own words
-  extend it. Tell him each deferred finding in plain words when you defer it, and again when it is fixed.
+- **Postponed findings are implemented with the next stage,** whatever their level: deferred blockers, shoulds,
+  maintenance, places a partial release left out. The owner, 2026-12-30: "the rule of thumb is that posponed findings
+  should be implemented with the next stage" and "posponed findings should have clashed with the rule of never delaying
+  a task without scheduling it" (some had been open for two weeks and 25 to 37 releases). An open issue or a label
+  schedules nothing. Before you deploy, add each one as a checkbox to the issue of the product's next stage. No next
+  stage planned: fix it now, or save a task with a date (`schedule_task`) that does it and link it in the issue.
+  The auditor blocks a deployment while an older finding has neither. That stage is not complete and does not ship while one is
+  open, and none is put off a second time unless the owner's own words say so. A repair released before it doesn't wait
+  for them, also when a task's date has passed: that finding then goes first after the repair. Tell him each deferred blocker in plain words when you defer it, and again when it is fixed.
 - A fix that is already written is never left out to save an audit round.
 - Fix confirmed blockers and shoulds, pre-existing ones included: a bug found is a
-  bug fixed. A pre-existing should may ship in the next release, a pre-existing blocker
-  only when deferred as above. Nits are your call.
+  bug fixed. A pre-existing should may be postponed as above, a pre-existing blocker
+  only when it may be deferred. Nits are your call.
 - **The first audit closes the release's scope.** (The owner, 2026-12-30, about seven finished features held for 21 hours
   through five rounds: "without any release in 12 hours... I don't even know what is it working on".) Later rounds
   hold only fixes for it. A blocker found in code around it is fixed in it too, unless it may be deferred as above.
@@ -25,16 +30,14 @@
   a stage.
 - **After the second blocked round** tell the owner at once, in plain words: what he gets, what holds it, and what you
   change to get it out. Repeat it at every further block.
-- Maintenance issues do not hold the release. Address them in a later one: batch
-  related ones into a refactoring change (in spec-gated work, a consolidation stage
-  when the stage-closure assessment agrees), and close each by that commit or with
-  the evidence that it is not worth the change.
+- Maintenance issues do not hold the release that finds them. Fix them with the next stage, related ones together as
+  one criterion, or close them now with the evidence that they are not worth the change.
 - Every audit issue ends one of two ways: closed by the commit that fixes it
   (`Fixes #n`), or closed with a comment giving the evidence that it is not a bug,
   also sent to the auditor. Never close one silently or because it is old.
 - If fixing the findings grows the change well beyond what was asked, do not stop
-  to ask: fix the blockers in this release, move large non-blocking fixes to the
-  next one under their issues, and say so in your report.
+  to ask: fix the blockers in this release, postpone large non-blocking fixes
+  to the next stage as above, and say so in your report.
 - **Follow-up rounds** go to the same thread: the fix diff and the finding IDs you
   addressed or declined (issue numbers where filed), and who did each fix, as in the brief
   ("Who did it"); a manager hands the fixes over too (manager skill). The auditor rechecks only those
@@ -54,7 +57,7 @@
   deployment; keep working on everything else meanwhile.
 - **Size findings.** The usual fix is to split the file in the same deployment, while the change is fresh. Limits
   and exceptions are in the auditor-role skill, "Size ratchet". Split the hotspots it files in your
-  consolidation work, starting with the hottest, and always when a change already has to edit that file heavily.
+  next stage, starting with the hottest, and always when a change already has to edit that file heavily.
 - The `audit` labels are the auditor's. Open your own issues when the owner asks or when you judge one
   worthwhile.
 
