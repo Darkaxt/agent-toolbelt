@@ -107,7 +107,7 @@ When the repository has a GitHub remote, the auditor files its findings there:
   in a dated task the brief names; otherwise it blocks until it is. That stage doesn't
   ship while one is open; a repair before it does. Only the owner's words put one off twice.
 - Issue text holds project facts only: no personal judgments, lectures or accounts of your own limits.
-  Public repositories: no local paths, host names, other projects or credentials.
+  Public: nothing from outside the repository (local paths, host names, other projects, credentials).
 - The verdict names each finding's issue number. Without a GitHub remote, or
   when enabling Issues fails (it names the error), they stay in the verdict for the manager's ledger.
 
