@@ -37,6 +37,21 @@ record of status, called the **stage issue** below.
   to it. In a public repository keep local paths, credentials, private data and
   other projects out of issues.
 
+### Issues Hold Facts About The Project
+
+The owner, 2026-12-31: "I don't need self-moral opinion inserts in my issues". This holds for titles, headings, bodies,
+comments and the fields of `update_stage`, in stage, bug and audit issues, whichever model writes them.
+
+- **Write:** the requested outcome, observed facts, evidence someone can repeat, technical constraints, effect, what
+  remains and how it is checked. Example: "The public page returned HTTP 200, the separate data service 401. Fetching
+  reviews in the app is not verified."
+- **Leave out:** personal judgments, lectures, self-justification and accounts of why an agent would not do something.
+- **Say whose it is.** Keep the owner's decisions (quoted), proposals and an agent's limits apart. A `Ruling:` is a project
+  decision: an agent's own limit or preference is never one, and never becomes a restriction or wish of the owner.
+- **Work that did not happen** stays visible: name the step that is open and what would complete it. A fallback is not
+  acceptance, and its criterion stays unticked. Tell the owner directly, in your thread, what you did not do and why.
+- Real safety, privacy and permission requirements, failed checks and uncertainties stay in, stated as facts.
+
 **In a Reframe thread with the `update_stage` tool** (Reframe 0.11.0-claudegpt.256 on) use it for these updates instead of
 `gh`. Name the stage once (`issue: "owner/repo#12"`, plus `repository` when your folder is not the checkout).
 
