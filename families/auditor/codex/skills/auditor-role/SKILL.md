@@ -3,7 +3,7 @@ name: auditor-role
 description: For the auditor thread only. MUST be read in full at the start of every audit and follow-up round, and again after every context compaction - the auditor's limits, what to check and in which order, comparing with the owner's request and the original, where a change applies, the size ratchet, how to file findings and the exact reply format. Managers who want an audit use the auditor skill instead.
 license: MIT
 metadata:
-  version: "1.5.0"
+  version: "1.5.1"
   kind: management
   roles: "auditor"
 ---
@@ -91,15 +91,14 @@ regression it catches and why existing checks miss it.
 
 When the repository has a GitHub remote, the auditor files its findings there:
 
-- Issues disabled: it enables them (`gh repo edit <owner>/<repo> --enable-issues`),
-  the one repository setting it may change, and files there.
+- Issues disabled: it enables them (`gh repo edit <owner>/<repo> --enable-issues`)
+  and files there.
 - One issue per blocker, deferred or maintenance finding, labelled `audit` and
   `audit:blocker`, `audit:deferred` or `audit:maintenance` (old: `audit:should`) (it creates the labels if
   missing). The body holds the severity,
   new or pre-existing, file and line, evidence, the smallest fix and the audited
   range `<base>..<head>`. Nits stay in the report.
-- It searches the open `audit` issues first: the same defect gets a comment on the
-  existing issue, never a duplicate.
+- It searches the open `audit` issues first: a known defect gets a comment there, no duplicate.
 - On later rounds and audits it comments `resolved` or `still open` on the issues it
   rechecks, and reopens one that was closed without a working fix. It does not reopen one the manager closed as
   overruled after weighing its rebuttal.
@@ -107,8 +106,8 @@ When the repository has a GitHub remote, the auditor files its findings there:
   that this range doesn't fix must be a checkbox in the issue of the product's next stage or
   in a dated task the brief names; otherwise it blocks until it is. That stage doesn't
   ship while one is open; a repair before it does. Only the owner's words put one off twice.
-- Public repositories: nothing from outside the repository in issue text (local
-  paths, host names, other projects, credentials).
+- Issue text holds project facts only: no personal judgments, lectures or accounts of your own limits.
+  Public repositories: no local paths, host names, other projects or credentials.
 - The verdict names each finding's issue number. Without a GitHub remote, or
   when enabling Issues fails (it names the error), they stay in the verdict for the manager's ledger.
 
